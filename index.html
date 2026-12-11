@@ -171,13 +171,13 @@ footer{grid-column:1}
 <script>
 {
 const P=[
- {id:"tidsreg",cat:"erhverv",name:"TidsReg",kind:"Erhvervsløsning",top:1,status:"Under udvikling",
+ {id:"tidsreg",cat:"erhverv",name:"TidsReg",kind:"Erhvervsløsning",top:1,status:"Klar · prøveperiode",ready:1,
   line:"Enkel registrering af arbejdstid for små danske firmaer, så I overholder de nye regler.",
-  more:["Til firmaer med 2-50 ansatte","Medarbejderen stempler ind og ud på få sekunder","Lederen ser overblik og kan dokumentere timerne"],
+  more:["Til firmaer med 2-50 ansatte","Medarbejderen stempler ind og ud på få sekunder","Lederen ser overblik og kan dokumentere timerne","Klar til brug: nu i prøveperiode med de første rigtige brugere"],
   words:"tid arbejdstid timer stempel løn regler firma"},
- {id:"apv",cat:"erhverv",name:"APV",kind:"Erhvervsløsning",top:1,status:"Under udvikling",
+ {id:"apv",cat:"erhverv",name:"APV",kind:"Erhvervsløsning",top:1,status:"Klar · prøveperiode",ready:1,
   line:"Lav, følg op på og dokumentér arbejdspladsvurderingen, uanset om I er to mand eller et helt rederi.",
-  more:["Passer til værksted, kontor, butik, håndværker og rederi","Spring frit mellem lokationer, fejl og vurderinger","Handlingsplan med opfølgning, så intet bliver glemt"],
+  more:["Passer til værksted, kontor, butik, håndværker og rederi","Spring frit mellem lokationer, fejl og vurderinger","Handlingsplan med opfølgning, så intet bliver glemt","Klar til brug: nu i prøveperiode med de første rigtige brugere"],
   words:"apv arbejdsmiljø sikkerhed handlingsplan firma"},
  {id:"uf",cat:"apps",name:"UF",kind:"App til iPhone og Android",top:1,status:"Under udvikling",
   line:"Al din træning hele livet: styrke, løb med GPS, kost, kropsdata og en AI-coach samlet i én app.",
@@ -215,7 +215,7 @@ const P=[
 const CATS=[
  {id:"escape",hide:1,parent:"spil",name:"Escape-spil",short:"Escape",icon:"",title:"Escape-spil",lead:"Escape rooms på papir, som du printer og spiller derhjemme. Til børnefamilier, fødselsdage og firmafester. Vælg en kasse efter alder eller sværhed."},
  {id:"start",name:"Startside",short:"Start",icon:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',title:"Programmer, apps og spil samlet ét sted",lead:"Vælg en kategori i menuen, eller søg direkte."},
- {id:"erhverv",name:"Erhvervsløsninger",short:"Erhverv",icon:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',title:"Erhvervsløsninger",lead:"Programmer, der sparer tid og papirarbejde i virksomheden."},
+ {id:"erhverv",name:"Erhvervsløsninger",short:"Erhverv",icon:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',title:"Erhvervsløsninger",lead:"APV og TidsReg er klar til brug og er nu i prøveperiode med de første rigtige brugere. Små rettelser kommer løbende, efterhånden som de bliver brugt i hverdagen. Vil din virksomhed være med, så skriv eller ring."},
  {id:"apps",name:"Apps",short:"Apps",icon:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',title:"Apps",lead:"Apps til telefonen, til træning, sundhed og rejser."},
  {id:"spil",name:"Spil",short:"Spil",icon:'<path d="M6 9h12a4 4 0 0 1 0 8c-2 0-3-2-6-2s-4 2-6 2a4 4 0 0 1 0-8Z"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r=".8"/><circle cx="17.5" cy="14.5" r=".8"/>',title:"Spil",lead:"Spil man kan gå direkte i gang med, gerne sammen med vennerne."}
 ];
@@ -234,7 +234,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const art=(id,s,w)=>`<svg viewBox="${w?"-600 -75 1200 150":"-300 -75 600 150"}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-600" y="-75" width="1200" height="150" fill="url(#pcb)" opacity=".7"/><g transform="translate(0 4) scale(${s})">${ART[id]}</g></svg>`;
 const ic=id=>`<svg class="ic" viewBox="-75 -75 150 150" aria-hidden="true"><g transform="scale(.8)">${ART[id]}</g></svg>`;
 const card=p=>`<article class="card" id="c-${p.id}">
- <div class="art${p.img?" photo":""}">${p.img?`<img src="${p.img}" alt=""${p.pos?` style="object-position:${p.pos}"`:""}>`:art(p.id,.95)}<span class="tag${p.live?" live":""}">${esc(p.status)}</span></div>
+ <div class="art${p.img?" photo":""}">${p.img?`<img src="${p.img}" alt=""${p.pos?` style="object-position:${p.pos}"`:""}>`:art(p.id,.95)}<span class="tag${p.live||p.ready?" live":""}">${esc(p.status)}</span></div>
  <div class="body"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.name)}</h3>${p.sub?`<span class="sub2">${esc(p.sub)}</span>`:""}${p.alder?`<div class="chips"><span>${esc(p.alder)}</span><span>${esc(p.niveau)}</span>${p.spillere?`<span>${esc(p.spillere)}</span>`:""}</div>`:""}<p>${esc(p.line)}</p>
  <ul class="more">${p.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>${p.pages?`<div class="pv"><b>Kig i spillet</b><div>${p.pages.map(u=>`<img src="${u}" alt="Side fra spillet" loading="lazy">`).join("")}</div></div>`:""}
  <div class="acts">${p.live?`<a class="btn go" href="${p.live}" target="_blank" rel="noopener">Spil nu</a>`:""}<button class="btn" data-more="${p.id}" aria-expanded="false">Læs mere</button></div></div></article>`;
