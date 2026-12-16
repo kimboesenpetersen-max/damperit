@@ -2,8 +2,20 @@
 // Kører som gratis Cloudflare Worker. Hemmeligheder (sættes i Cloudflare, aldrig i koden):
 //   STRIPE_KEY  – begrænset Stripe-nøgle, der kun må LÆSE Checkout Sessions (rk_...)
 //   GAME_KEYS   – JSON {"juleland":"<nøgle>",...} til dekryptering af PDF-filerne
-// Ikke hemmeligt:
-//   PLINKS      – JSON {"plink_...":["juleland","juletog","julegaard"],...}
+//   STRIPE_TEST_KEY – (valgfri) samme slags nøgle fra Stripes testtilstand, kun til afprøvning
+// Hvilke spil hvert betalingslink giver (ikke hemmeligt). Nyt link = ny linje her.
+const JL = "juleland", JT = "juletog", KM = "kullamannen", JG = "julegaard", AP = "apotek", NB = "nissebageri";
+const PLINKS = {
+  plink_1Un3l8EWtQOgo8RFo0KNbPLN: [JL], plink_1Un3mCEWtQOgo8RFOocwEL30: [JT],
+  plink_1Un608EWtQOgo8RF8hl2tFIy: [KM], plink_1Un616EWtQOgo8RFEQevFHLR: [JG],
+  plink_1Un71qEWtQOgo8RFHobVXTV2: [AP], plink_1Un72mEWtQOgo8RFZn72yFTv: [NB],
+  plink_1Un639EWtQOgo8RFBtLPz7EY: [JL, JT, JG], plink_1Un73oEWtQOgo8RFIWyVMvSP: [JL, JT, AP],
+  plink_1Un75fEWtQOgo8RFiUfGG3eC: [JL, JT, NB], plink_1Un76nEWtQOgo8RFKNSluns2: [JL, JG, AP],
+  plink_1Un77kEWtQOgo8RFa490uuhx: [JL, JG, NB], plink_1Un78mEWtQOgo8RFnXArKx1Y: [JL, AP, NB],
+  plink_1Un79kEWtQOgo8RFpD0CMUuU: [JT, JG, AP], plink_1Un7AiEWtQOgo8RFfAw1uiwO: [JT, JG, NB],
+  plink_1Un7BdEWtQOgo8RFxxoSzmtQ: [JT, AP, NB], plink_1Un7CXEWtQOgo8RFl4f8uMI7: [JG, AP, NB],
+  // testtilstand:
+};
 const ORIGINS = ["https://damperit.dk", "https://www.damperit.dk"];
 
 function cors(req) {
@@ -21,9 +33,11 @@ const json = (req, body, status = 200) =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(req) },
   });
 
-async function stripe(env, path) {
+async function stripe(env, path, test) {
+  const key = test ? env.STRIPE_TEST_KEY : env.STRIPE_KEY;
+  if (!key) return null;
   const r = await fetch("https://api.stripe.com/v1/" + path, {
-    headers: { Authorization: "Bearer " + env.STRIPE_KEY },
+    headers: { Authorization: "Bearer " + key },
   });
   if (!r.ok) return null;
   return r.json();
@@ -32,7 +46,7 @@ async function stripe(env, path) {
 // Spil som en betalt session giver adgang til (tom liste = ingen adgang)
 function gamesFor(env, s) {
   if (!s || s.status !== "complete" || s.payment_status !== "paid") return [];
-  const map = JSON.parse(env.PLINKS || "{}");
+  const map = env.PLINKS ? JSON.parse(env.PLINKS) : PLINKS;
   return map[s.payment_link] || [];
 }
 
@@ -63,7 +77,7 @@ export default {
     if (url.pathname === "/hent" && req.method === "GET") {
       const s = url.searchParams.get("s") || "";
       if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(s)) return json(req, { fejl: "ugyldig" }, 400);
-      const games = gamesFor(env, await stripe(env, "checkout/sessions/" + s));
+      const games = gamesFor(env, await stripe(env, "checkout/sessions/" + s, s.startsWith("cs_test_")));
       if (!games.length) return json(req, { fejl: "ikke_betalt" }, 402);
       return json(req, { spil: withKeys(env, games) });
     }
@@ -78,7 +92,7 @@ export default {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) || kode.length < 4) return json(req, { fejl: "ugyldig" }, 400);
       const q = new URLSearchParams({ "customer_details[email]": mail, status: "complete", limit: "50" });
       q.append("expand[]", "data.payment_intent.latest_charge");
-      const list = await stripe(env, "checkout/sessions?" + q);
+      const list = await stripe(env, "checkout/sessions?" + q, b.test === true);
       const found = [];
       for (const s of (list && list.data) || []) {
         const ch = s.payment_intent && s.payment_intent.latest_charge;

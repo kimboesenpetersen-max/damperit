@@ -1,5 +1,5 @@
 import w from './worker.js';
-const env={STRIPE_KEY:'rk_test_x',GAME_KEYS:JSON.stringify({juleland:'K1',juletog:'K2',apotek:'K3'}),PLINKS:JSON.stringify({plink_A:['apotek'],plink_B:['juleland','juletog','apotek']})};
+const env={STRIPE_KEY:'rk_live_x',STRIPE_TEST_KEY:'rk_test_x',GAME_KEYS:JSON.stringify({juleland:'K1',juletog:'K2',apotek:'K3'}),PLINKS:JSON.stringify({plink_A:['apotek'],plink_B:['juleland','juletog','apotek']})};
 const S={cs_test_paid0000000:{status:'complete',payment_status:'paid',payment_link:'plink_B'},cs_test_open0000000:{status:'open',payment_status:'unpaid',payment_link:'plink_B'},cs_test_other000000:{status:'complete',payment_status:'paid',payment_link:'plink_X'}};
 let calls=[];
 globalThis.fetch=async(u,o)=>{calls.push([u,o.headers.Authorization]);const p=u.replace('https://api.stripe.com/v1/','');
@@ -16,9 +16,9 @@ r=await get('/hent?s=cs_test_open0000000');ok('ikke betalt afvises',r[0]===402&&
 r=await get('/hent?s=cs_test_other000000');ok('ukendt link afvises',r[0]===402);
 r=await get('/hent?s=cs_test_nope0000000');ok('ukendt session afvises',r[0]===402);
 r=await get('/hent?s=../../charges');ok('snyd i id afvises',r[0]===400);
-ok('nøgle sendes til Stripe',calls.every(c=>c[1]==='Bearer rk_test_x'));
+ok('testnøgle bruges til testbetalinger',calls.length>0&&calls.every(c=>c[1]==='Bearer rk_test_x'));calls=[];
 r=await post({mail:'A@b.dk ',kode:'#1234-5678'});ok('find med kvitteringsnr',r[0]===200&&r[1].spil[0].id==='apotek');
-r=await post({mail:'a@b.dk',kode:'4242'});ok('find med 4 cifre',r[0]===200);
+r=await post({mail:'a@b.dk',kode:'4242'});ok('find med 4 cifre',r[0]===200);ok('live-nøgle bruges til find',calls.every(c=>c[1]==='Bearer rk_live_x'));
 r=await post({mail:'a@b.dk',kode:'1111'});ok('forkert kode afvises',r[0]===404);
 r=await post({mail:'x@b.dk',kode:'4242'});ok('forkert mail afvises',r[0]===404);
 r=await post({mail:'nope',kode:'4242'});ok('ugyldig mail afvises',r[0]===400);
