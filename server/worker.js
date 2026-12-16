@@ -107,6 +107,13 @@ export default {
 
     // 3) Sundhedstjek: virker Stripe-nøglen? (svarer kun ja/nej)
     if (url.pathname === "/tjek") {
+      const s = url.searchParams.get("s") || "";
+      if (/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(s)) {
+        const key = s.startsWith("cs_test_") ? env.STRIPE_TEST_KEY : env.STRIPE_KEY;
+        const r = await fetch("https://api.stripe.com/v1/checkout/sessions/" + s, { headers: { Authorization: "Bearer " + key } });
+        const j = await r.json();
+        return json(req, { http: r.status, status: j.status, betalt: j.payment_status, link: j.payment_link, kendt: !!PLINKS[j.payment_link], fejl: j.error && (j.error.code || j.error.type) });
+      }
       const r = await stripe(env, "checkout/sessions?limit=1", false);
       const t = env.STRIPE_TEST_KEY ? !!(await stripe(env, "checkout/sessions?limit=1", true)) : null;
       return json(req, { stripe: !!r, test: t, spil: Object.keys(JSON.parse(env.GAME_KEYS || "{}")).length });
