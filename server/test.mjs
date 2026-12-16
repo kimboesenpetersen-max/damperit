@@ -18,7 +18,7 @@ r=await get('/hent?s=cs_test_nope0000000');ok('ukendt session afvises',r[0]===40
 r=await get('/hent?s=../../charges');ok('snyd i id afvises',r[0]===400);
 ok('testnøgle bruges til testbetalinger',calls.length>0&&calls.every(c=>c[1]==='Bearer rk_test_x'));calls=[];
 r=await post({mail:'A@b.dk ',kode:'#1234-5678'});ok('find med kvitteringsnr',r[0]===200&&r[1].spil[0].id==='apotek');
-r=await post({mail:'a@b.dk',kode:'4242'});ok('4 kortcifre virker ikke længere',r[0]===400);ok('live-nøgle bruges til find',calls.every(c=>c[1]==='Bearer rk_live_x'));
+r=await post({mail:'a@b.dk',kode:'4242'});ok('4 kortcifre virker ikke længere',r[0]===400);ok('find søger i både rigtige og test-køb',calls.some(c=>c[1]==='Bearer rk_live_x')&&calls.some(c=>c[1]==='Bearer rk_test_x'));
 r=await post({mail:'a@b.dk',kode:'9999-9999'});ok('forkert kode afvises',r[0]===404);
 r=await post({mail:'x@b.dk',kode:'1234-5678'});ok('forkert mail afvises',r[0]===404);
 r=await post({mail:'nope',kode:'1234-5678'});ok('ugyldig mail afvises',r[0]===400);

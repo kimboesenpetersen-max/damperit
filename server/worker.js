@@ -14,7 +14,8 @@ const PLINKS = {
   plink_1Un77kEWtQOgo8RFa490uuhx: [JL, JG, NB], plink_1Un78mEWtQOgo8RFnXArKx1Y: [JL, AP, NB],
   plink_1Un79kEWtQOgo8RFpD0CMUuU: [JT, JG, AP], plink_1Un7AiEWtQOgo8RFfAw1uiwO: [JT, JG, NB],
   plink_1Un7BdEWtQOgo8RFxxoSzmtQ: [JT, AP, NB], plink_1Un7CXEWtQOgo8RFl4f8uMI7: [JG, AP, NB],
-  // testtilstand:
+  // testtilstand (Stripe-sandkassen):
+  plink_1UnHMIIZozTQMyIpsCsH6fwf: [AP], plink_1UnHN3IZozTQMyIp4ONXFpM9: [JL, JT, JG],
 };
 const ORIGINS = ["https://damperit.dk", "https://www.damperit.dk"];
 
@@ -92,9 +93,10 @@ export default {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) || kode.length < 6) return json(req, { fejl: "ugyldig" }, 400);
       const q = new URLSearchParams({ "customer_details[email]": mail, status: "complete", limit: "50" });
       q.append("expand[]", "data.payment_intent.latest_charge");
-      const list = await stripe(env, "checkout/sessions?" + q, b.test === true);
+      // Søg i rigtige køb og (hvis testnøglen findes) i testkøb fra sandkassen
+      const lists = await Promise.all([false, true].filter((t) => !t || env.STRIPE_TEST_KEY).map((t) => stripe(env, "checkout/sessions?" + q, t)));
       const found = [];
-      for (const s of (list && list.data) || []) {
+      for (const s of lists.flatMap((l) => (l && l.data) || [])) {
         const ch = s.payment_intent && s.payment_intent.latest_charge;
         const ok = ch && ch.receipt_number && norm(ch.receipt_number) === kode;
         if (ok) found.push(...gamesFor(env, s));
@@ -106,7 +108,8 @@ export default {
     // 3) Sundhedstjek: virker Stripe-nøglen? (svarer kun ja/nej)
     if (url.pathname === "/tjek") {
       const r = await stripe(env, "checkout/sessions?limit=1", false);
-      return json(req, { stripe: !!r, spil: Object.keys(JSON.parse(env.GAME_KEYS || "{}")).length });
+      const t = env.STRIPE_TEST_KEY ? !!(await stripe(env, "checkout/sessions?limit=1", true)) : null;
+      return json(req, { stripe: !!r, test: t, spil: Object.keys(JSON.parse(env.GAME_KEYS || "{}")).length });
     }
 
     return json(req, { fejl: "ukendt" }, 404);
