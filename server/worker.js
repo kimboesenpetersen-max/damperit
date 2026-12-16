@@ -82,22 +82,21 @@ export default {
       return json(req, { spil: withKeys(env, games) });
     }
 
-    // 2) Mistet linket: POST /find {mail, kode} – kode = kvitteringsnummer eller de sidste 4 cifre på kortet
+    // 2) Mistet linket: POST /find {mail, kode} – kode = kvitteringsnummeret fra Stripe-kvitteringen (kun i køberens mail)
     if (url.pathname === "/find" && req.method === "POST") {
       if (tooMany(req)) return json(req, { fejl: "for_mange" }, 429);
       let b = {};
       try { b = await req.json(); } catch {}
       const mail = String(b.mail || "").trim().toLowerCase();
       const kode = norm(b.kode);
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) || kode.length < 4) return json(req, { fejl: "ugyldig" }, 400);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) || kode.length < 6) return json(req, { fejl: "ugyldig" }, 400);
       const q = new URLSearchParams({ "customer_details[email]": mail, status: "complete", limit: "50" });
       q.append("expand[]", "data.payment_intent.latest_charge");
       const list = await stripe(env, "checkout/sessions?" + q, b.test === true);
       const found = [];
       for (const s of (list && list.data) || []) {
         const ch = s.payment_intent && s.payment_intent.latest_charge;
-        const last4 = ch && ch.payment_method_details && ch.payment_method_details.card && ch.payment_method_details.card.last4;
-        const ok = (ch && ch.receipt_number && norm(ch.receipt_number) === kode) || (kode.length === 4 && last4 === kode);
+        const ok = ch && ch.receipt_number && norm(ch.receipt_number) === kode;
         if (ok) found.push(...gamesFor(env, s));
       }
       if (!found.length) return json(req, { fejl: "ikke_fundet" }, 404);

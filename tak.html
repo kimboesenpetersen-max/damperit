@@ -54,7 +54,7 @@ h1{font-size:clamp(28px,5vw,38px);line-height:1.1}
  <ul>
   <li><b>Gem denne side som bogmærke.</b> Så kan du hente spillene igen senere, også på en anden computer.</li>
   <li>Print på almindeligt A4-papir, gerne i farver.</li>
-  <li>Mister du linket, så gå til <a href="/tak.html">damperit.dk/tak.html</a> og skriv din mail og kvitteringsnummeret fra kvitteringen (eller de sidste 4 cifre på dit kort).</li>
+  <li>Mister du linket, så gå til <a href="/tak.html">damperit.dk/tak.html</a> og skriv din mail og kvitteringsnummeret fra kvitteringen på mail.</li>
   <li>Driller noget? Skriv til <a href="mailto:damperits@gmail.com">damperits@gmail.com</a> eller ring på +45 27 57 32 82, så hjælper vi dig.</li>
  </ul>
 </div>
@@ -79,8 +79,8 @@ function show(spil){
 }
 function findForm(msg){
  $("h").textContent="Find dine spil";
- $("lead").innerHTML=(msg?msg+" ":"")+"Skriv den mail, du betalte med, og kvitteringsnummeret fra kvitteringen fra Stripe. Har du ikke kvitteringen, kan du bruge de sidste 4 cifre på dit betalingskort.";
- list.innerHTML=`<form class="find" id="find"><label for="m">Din mail</label><input id="m" type="email" autocomplete="email" required><label for="k">Kvitteringsnummer eller de sidste 4 cifre på kortet</label><input id="k" required inputmode="text" placeholder="f.eks. 1234-5678 eller 4242"><button class="btn" type="submit">Find mine spil</button><p id="fm" aria-live="polite"></p></form>`;
+ $("lead").innerHTML=(msg?msg+" ":"")+"Skriv den mail, du betalte med, og kvitteringsnummeret fra den kvittering, du fik på mail efter købet.";
+ list.innerHTML=`<form class="find" id="find"><label for="m">Din mail</label><input id="m" type="email" autocomplete="email" required><label for="k">Kvitteringsnummer (står i kvitteringen på mail)</label><input id="k" required inputmode="text" placeholder="f.eks. 1234-5678"><button class="btn" type="submit">Find mine spil</button><p id="fm" aria-live="polite"></p></form>`;
  $("allw").innerHTML="";
 }
 async function load(){

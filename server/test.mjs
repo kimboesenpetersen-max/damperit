@@ -18,9 +18,9 @@ r=await get('/hent?s=cs_test_nope0000000');ok('ukendt session afvises',r[0]===40
 r=await get('/hent?s=../../charges');ok('snyd i id afvises',r[0]===400);
 ok('testnøgle bruges til testbetalinger',calls.length>0&&calls.every(c=>c[1]==='Bearer rk_test_x'));calls=[];
 r=await post({mail:'A@b.dk ',kode:'#1234-5678'});ok('find med kvitteringsnr',r[0]===200&&r[1].spil[0].id==='apotek');
-r=await post({mail:'a@b.dk',kode:'4242'});ok('find med 4 cifre',r[0]===200);ok('live-nøgle bruges til find',calls.every(c=>c[1]==='Bearer rk_live_x'));
-r=await post({mail:'a@b.dk',kode:'1111'});ok('forkert kode afvises',r[0]===404);
-r=await post({mail:'x@b.dk',kode:'4242'});ok('forkert mail afvises',r[0]===404);
-r=await post({mail:'nope',kode:'4242'});ok('ugyldig mail afvises',r[0]===400);
-let last;for(let i=0;i<11;i++)last=await post({mail:'a@b.dk',kode:'0000'},'9.9.9.9');ok('gætte-bremse efter 10',last[0]===429);
+r=await post({mail:'a@b.dk',kode:'4242'});ok('4 kortcifre virker ikke længere',r[0]===400);ok('live-nøgle bruges til find',calls.every(c=>c[1]==='Bearer rk_live_x'));
+r=await post({mail:'a@b.dk',kode:'9999-9999'});ok('forkert kode afvises',r[0]===404);
+r=await post({mail:'x@b.dk',kode:'1234-5678'});ok('forkert mail afvises',r[0]===404);
+r=await post({mail:'nope',kode:'1234-5678'});ok('ugyldig mail afvises',r[0]===400);
+let last;for(let i=0;i<11;i++)last=await post({mail:'a@b.dk',kode:'0000-0000'},'9.9.9.9');ok('gætte-bremse efter 10',last[0]===429);
 r=await get('/andet');ok('ukendt sti',r[0]===404);
