@@ -103,6 +103,12 @@ export default {
       return json(req, { spil: withKeys(env, found) });
     }
 
+    // 3) Sundhedstjek: virker Stripe-nøglen? (svarer kun ja/nej)
+    if (url.pathname === "/tjek") {
+      const r = await stripe(env, "checkout/sessions?limit=1", false);
+      return json(req, { stripe: !!r, spil: Object.keys(JSON.parse(env.GAME_KEYS || "{}")).length });
+    }
+
     return json(req, { fejl: "ukendt" }, 404);
   },
 };
