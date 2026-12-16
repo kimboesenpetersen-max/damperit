@@ -83,6 +83,11 @@ main{padding:32px clamp(16px,3vw,40px) 40px}
 .box:hover{border-color:var(--cyan)}
 .box.on{background:linear-gradient(135deg,var(--blue),var(--cyan));border-color:transparent;color:#04182a}
 .box.on span,.box.on i{color:#04182a}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.col{display:grid;gap:14px;align-content:start}
+.col .box{min-height:0;cursor:default}.col .box:hover{border-color:var(--line)}
+.col .pv>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}.col .pv>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .deal{background:linear-gradient(135deg,#1b4266,#173048 70%);border:1px solid var(--cyan);border-radius:16px;padding:16px 18px;margin-bottom:24px;display:grid;gap:12px}
 .deal h2{font-size:20px;margin:0}.deal p{margin:4px 0 0;color:#d4e1ee}
 .pick{display:flex;flex-wrap:wrap;gap:8px}
@@ -229,7 +234,7 @@ const P=[
   words:"rejse guide ferie by sprog app"}
 ];
 const CATS=[
- {id:"escape",hide:1,parent:"spil",name:"Escape-spil",short:"Escape",icon:"",title:"Escape-spil",lead:"Escape rooms på papir, som du printer og spiller derhjemme. Til børnefamilier, fødselsdage og firmafester. Vælg en kasse efter sværhed: Let (6+), Middel (10+) eller Svær (15+)."},
+ {id:"escape",hide:1,parent:"spil",name:"Escape-spil",short:"Escape",icon:"",title:"Escape-spil",lead:"Escape rooms på papir, som du printer og spiller derhjemme. Til børnefamilier, fødselsdage og firmafester. Spillene står efter sværhed: Let fra 6 år, Middel fra 10 år og Svær fra 15 år."},
  {id:"start",name:"Startside",short:"Start",icon:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',title:"Programmer, apps og spil samlet ét sted",lead:"Vælg en kategori i menuen, eller søg direkte."},
  {id:"erhverv",name:"Erhvervsløsninger",short:"Erhverv",icon:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',title:"Erhvervsløsninger",lead:"APV og TidsReg er klar til brug og er nu i prøveperiode med de første rigtige brugere. Små rettelser kommer løbende, efterhånden som de bliver brugt i hverdagen. Vil din virksomhed være med, så skriv eller ring."},
  {id:"apps",name:"Apps",short:"Apps",icon:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',title:"Apps",lead:"Apps til telefonen, til træning, sundhed og rejser."},
@@ -249,9 +254,9 @@ const ART={
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const art=(id,s,w)=>`<svg viewBox="${w?"-600 -75 1200 150":"-300 -75 600 150"}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-600" y="-75" width="1200" height="150" fill="url(#pcb)" opacity=".7"/><g transform="translate(0 4) scale(${s})">${ART[id]}</g></svg>`;
 const ic=id=>`<svg class="ic" viewBox="-75 -75 150 150" aria-hidden="true"><g transform="scale(.8)">${ART[id]}</g></svg>`;
-const card=p=>`<article class="card" id="c-${p.id}">
+const card=(p,col)=>`<article class="card" id="c-${p.id}">
  <div class="art${p.img?" photo":""}">${p.img?`<img src="${p.img}" alt=""${p.pos?` style="object-position:${p.pos}"`:""}>`:art(p.id,.95)}<span class="tag${p.live||p.ready?" live":""}">${esc(p.status)}</span></div>
- <div class="body"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.name)}</h3>${p.sub?`<span class="sub2">${esc(p.sub)}</span>`:""}${p.alder?`<div class="chips"><span>${esc(p.niveau)} · ${esc(p.alder)}</span>${p.spillere?`<span>${esc(p.spillere)}</span>`:""}</div>`:""}<p>${esc(p.line)}</p>
+ <div class="body"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.name)}</h3>${p.sub?`<span class="sub2">${esc(p.sub)}</span>`:""}${p.alder?`<div class="chips">${col==="col"?"":`<span>${esc(p.niveau)} · ${esc(p.alder)}</span>`}${p.spillere?`<span>${esc(p.spillere)}</span>`:""}</div>`:""}<p>${esc(p.line)}</p>
  <ul class="more">${p.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>${p.pages?`<div class="pv"><b>Kig i spillet</b><div>${p.pages.map(u=>`<img src="${u}" alt="Side fra spillet" loading="lazy">`).join("")}</div></div>`:""}
  <div class="acts">${p.buy?`<a class="btn go" href="${p.buy}">Køb · 49 kr.</a>`:""}${p.live?`<a class="btn go" href="${p.live}" target="_blank" rel="noopener">Spil nu</a>`:""}<button class="btn" data-more="${p.id}" aria-expanded="false">Læs mere</button>${p.cat==="escape"&&!p.buy?`<span class="soon">Kommer snart til salg</span>`:""}</div></div></article>`;
 const block=L=>`<a class="card wide" href="#escape"><div class="art${L[0]&&L[0].img?" photo":""}">${L[0]&&L[0].img?`<img src="${L[0].img}" alt="">`:art("escape",.95,1)}<span class="tag">${L.length} ${L.length===1?"spil":"spil"}</span></div>
@@ -286,13 +291,10 @@ function render(){
  }else{
   const esc_=P.filter(p=>p.cat==="escape");
   if(c.id==="escape"){
-   const box=([v,a])=>{const t="niveau",n=esc_.filter(p=>p[t]===v).length,on=ef&&ef[0]===t&&ef[1]===v;return `<button class="box${on?" on":""}" data-box="${t}|${v}" aria-pressed="${on}"><b>${v}</b><span>Fra ${parseInt(a)} år (${a})</span><i>${n} ${n===1?"spil":"spil"}</i></button>`};
-   const L=ef?esc_.filter(p=>p[ef[0]]===ef[1]):esc_;
+   const col=([v,a])=>{const L=esc_.filter(p=>p.niveau===v);return `<section class="col" aria-label="${v}"><div class="box"><b>${v}</b><span>Fra ${parseInt(a)} år</span><i>${L.length} spil</i></div>${L.length?L.map(p=>card(p,"col")).join(""):`<p class="empty">Flere spil er på vej.</p>`}</section>`};
    view.innerHTML=`<a class="back" href="#spil">← Tilbage til alle spil</a>
-   <div class="boxes"><div><h2>Vælg sværhed</h2><div class="brow">${BOX.map(box).join("")}</div></div></div>
    <div class="deal" id="deal">${dealHtml()}</div>
-   <div class="fhead"><h2>${ef?"Escape-spil: "+ef[1]+" ("+BOX.find(b=>b[0]===ef[1])[1]+")":"Alle escape-spil"}</h2>${ef?`<button class="btn" data-box="">Vis alle</button>`:""}</div>
-   ${L.length?`<div class="grid">${L.map(card).join("")}</div>`:`<p class="empty">Der er ingen spil i denne kasse endnu. Flere er på vej.</p>`}`;
+   <div class="cols">${BOX.map(col).join("")}</div>`;
   }else view.innerHTML=`<div class="grid">${P.filter(p=>p.cat===c.id).map(card).join("")}${c.id==="spil"?block(esc_):""}</div>`;
   openPend();
  }
