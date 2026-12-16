@@ -85,9 +85,17 @@ main{padding:32px clamp(16px,3vw,40px) 40px}
 .box.on span,.box.on i{color:#04182a}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
 .col{display:grid;gap:14px;align-content:start}
-.col .box{min-height:0;cursor:default}.col .box:hover{border-color:var(--line)}
+.col .box{min-height:0}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px}
 .col .pv>div{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}.col .pv>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mhint{display:none}
+.col .card.mini{cursor:pointer}
+.col .card.mini .art{height:110px}
+.col .card.mini .body{gap:4px}
+.col .card.mini .kind,.col .card.mini .sub2,.col .card.mini .body>p,.col .card.mini .more,.col .card.mini .pv,.col .card.mini .acts{display:none}
+.col .card.mini .mhint{display:block;color:var(--cyan);font-size:14px;font-weight:600}
+.col .card:not(.mini) .art,.col .card:not(.mini) h3{cursor:pointer}
 .deal{background:linear-gradient(135deg,#1b4266,#173048 70%);border:1px solid var(--cyan);border-radius:16px;padding:16px 18px;margin-bottom:24px;display:grid;gap:12px}
 .deal h2{font-size:20px;margin:0}.deal p{margin:4px 0 0;color:#d4e1ee}
 .pick{display:flex;flex-wrap:wrap;gap:8px}
@@ -254,11 +262,11 @@ const ART={
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const art=(id,s,w)=>`<svg viewBox="${w?"-600 -75 1200 150":"-300 -75 600 150"}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-600" y="-75" width="1200" height="150" fill="url(#pcb)" opacity=".7"/><g transform="translate(0 4) scale(${s})">${ART[id]}</g></svg>`;
 const ic=id=>`<svg class="ic" viewBox="-75 -75 150 150" aria-hidden="true"><g transform="scale(.8)">${ART[id]}</g></svg>`;
-const card=(p,col)=>`<article class="card" id="c-${p.id}">
+const card=(p,col)=>`<article class="card${col==="col"?" mini":""}" id="c-${p.id}"${col==="col"?` tabindex="0" aria-expanded="false"`:""}>
  <div class="art${p.img?" photo":""}">${p.img?`<img src="${p.img}" alt=""${p.pos?` style="object-position:${p.pos}"`:""}>`:art(p.id,.95)}<span class="tag${p.live||p.ready?" live":""}">${esc(p.status)}</span></div>
- <div class="body"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.name)}</h3>${p.sub?`<span class="sub2">${esc(p.sub)}</span>`:""}${p.alder?`<div class="chips">${col==="col"?"":`<span>${esc(p.niveau)} · ${esc(p.alder)}</span>`}${p.spillere?`<span>${esc(p.spillere)}</span>`:""}</div>`:""}<p>${esc(p.line)}</p>
+ <div class="body"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.name)}</h3>${p.sub?`<span class="sub2">${esc(p.sub)}</span>`:""}${p.alder?`<div class="chips">${col==="col"||col==="lvl"?"":`<span>${esc(p.niveau)} · ${esc(p.alder)}</span>`}${p.spillere?`<span>${esc(p.spillere)}</span>`:""}</div>`:""}<p>${esc(p.line)}</p>
  <ul class="more">${p.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>${p.pages?`<div class="pv"><b>Kig i spillet</b><div>${p.pages.map(u=>`<img src="${u}" alt="Side fra spillet" loading="lazy">`).join("")}</div></div>`:""}
- <div class="acts">${p.buy?`<a class="btn go" href="${p.buy}">Køb · 49 kr.</a>`:""}${p.live?`<a class="btn go" href="${p.live}" target="_blank" rel="noopener">Spil nu</a>`:""}<button class="btn" data-more="${p.id}" aria-expanded="false">Læs mere</button>${p.cat==="escape"&&!p.buy?`<span class="soon">Kommer snart til salg</span>`:""}</div></div></article>`;
+ ${col==="col"?`<span class="mhint">${p.buy?"49 kr. · ":""}Tryk for at se mere ›</span>`:""}<div class="acts">${p.buy?`<a class="btn go" href="${p.buy}">Køb · 49 kr.</a>`:""}${p.live?`<a class="btn go" href="${p.live}" target="_blank" rel="noopener">Spil nu</a>`:""}<button class="btn" data-more="${p.id}" aria-expanded="false">Læs mere</button>${p.cat==="escape"&&!p.buy?`<span class="soon">Kommer snart til salg</span>`:""}</div></div></article>`;
 const block=L=>`<a class="card wide" href="#escape"><div class="art${L[0]&&L[0].img?" photo":""}">${L[0]&&L[0].img?`<img src="${L[0].img}" alt="">`:art("escape",.95,1)}<span class="tag">${L.length} ${L.length===1?"spil":"spil"}</span></div>
  <div class="body"><span class="kind">Samling</span><h3>Escape-spil</h3><p>Escape rooms på papir til børnefamilier og selskaber. Print, spil og knæk koden sammen. 49 kr. pr. spil, eller 3 julespil for 100 kr.</p><div class="chips">${BOX.map(b=>`<span>${b[0]} · ${b[1]}</span>`).join("")}</div>
  <div class="acts"><span class="btn go">Gå ind</span></div></div></a>`;
@@ -273,7 +281,7 @@ function dealHtml(){const S=P.filter(p=>p.deal),n=SEL.length,key=S.filter(p=>SEL
  <div class="pick">${S.map(p=>{const on=SEL.includes(p.id);return `<button class="pk${on?" on":""}" data-pick="${p.id}" aria-pressed="${on}"${(!on&&n>=3)||!p.buy?" disabled":""}>${esc(p.name)}${p.buy?"":" (kommer snart)"}</button>`}).join("")}</div>
  <div class="dealgo">${n===3&&DEAL[key]?`<a class="btn go" href="${DEAL[key]}">Køb 3 spil for 100 kr.</a><small>Fortryder du et valg, så tryk på det igen.</small>`:`<span class="btn go off">Vælg ${3-n} spil mere</span><small>${n} af 3 valgt</small>`}</div>`}
 const BOX=[["Let","6+"],["Middel","10+"],["Svær","15+"]];
-function openPend(){if(!pend)return;const c=document.getElementById("c-"+pend);pend=null;if(!c)return;c.classList.add("open");const b=c.querySelector("[data-more]");b.textContent="Vis mindre";b.setAttribute("aria-expanded",true);c.scrollIntoView({block:"center"})}
+function openPend(){if(!pend)return;const c=document.getElementById("c-"+pend);pend=null;if(!c)return;c.classList.remove("mini");c.classList.add("open");const b=c.querySelector("[data-more]");b.textContent="Vis mindre";b.setAttribute("aria-expanded",true);c.scrollIntoView({block:"center"})}
 function render(){
  const h=(location.hash||"#start").slice(1),c=CATS.find(x=>x.id===h)||CATS.find(x=>x.id==="start"),term=q.value.trim().toLowerCase();
  nav.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.c===(c.parent||c.id)&&!term));
@@ -291,15 +299,25 @@ function render(){
  }else{
   const esc_=P.filter(p=>p.cat==="escape");
   if(c.id==="escape"){
-   const col=([v,a])=>{const L=esc_.filter(p=>p.niveau===v);return `<section class="col" aria-label="${v}"><div class="box"><b>${v}</b><span>Fra ${parseInt(a)} år</span><i>${L.length} spil</i></div>${L.length?L.map(p=>card(p,"col")).join(""):`<p class="empty">Flere spil er på vej.</p>`}</section>`};
+   const hd=([v,a])=>{const n=esc_.filter(p=>p.niveau===v).length,on=ef&&ef[1]===v;return `<button class="box${on?" on":""}" data-box="niveau|${v}" aria-pressed="${on}"><b>${v}</b><span>Fra ${parseInt(a)} år</span><i>${n} spil</i></button>`};
+   const col=b=>{const L=esc_.filter(p=>p.niveau===b[0]);return `<section class="col" aria-label="${b[0]}">${hd(b)}${L.length?L.map(p=>card(p,"col")).join(""):`<p class="empty">Flere spil er på vej.</p>`}</section>`};
+   const L=ef?esc_.filter(p=>p[ef[0]]===ef[1]):[];
    view.innerHTML=`<a class="back" href="#spil">← Tilbage til alle spil</a>
    <div class="deal" id="deal">${dealHtml()}</div>
-   <div class="cols">${BOX.map(col).join("")}</div>`;
+   ${ef?`<div class="brow">${BOX.map(hd).join("")}</div>
+   <div class="fhead"><h2>${ef[1]}: fra ${parseInt(BOX.find(b=>b[0]===ef[1])[1])} år</h2><button class="btn" data-box="">Vis alle</button></div>
+   ${L.length?`<div class="grid">${L.map(p=>card(p,"lvl")).join("")}</div>`:`<p class="empty">Der er ingen spil her endnu. Flere er på vej.</p>`}`
+   :`<div class="cols">${BOX.map(col).join("")}</div>`}`;
   }else view.innerHTML=`<div class="grid">${P.filter(p=>p.cat===c.id).map(card).join("")}${c.id==="spil"?block(esc_):""}</div>`;
   openPend();
  }
 }
+function grow(c,on){c.classList.toggle("mini",!on);c.setAttribute("aria-expanded",on);if(!on){c.classList.remove("open");const b=c.querySelector("[data-more]");if(b){b.textContent="Læs mere";b.setAttribute("aria-expanded",false)}}}
+view.addEventListener("keydown",e=>{const c=e.target.closest(".card.mini");if(c&&e.target===c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();grow(c,1)}});
 view.addEventListener("click",e=>{
+ const mc=e.target.closest(".col .card");
+ if(mc&&mc.classList.contains("mini")){e.preventDefault();grow(mc,1);return}
+ if(mc&&e.target.closest(".art,h3")){grow(mc,0);return}
  const pk=e.target.closest("[data-pick]");
  if(pk){const id=pk.dataset.pick,i=SEL.indexOf(id);if(i>=0)SEL.splice(i,1);else if(SEL.length<3)SEL.push(id);document.getElementById("deal").innerHTML=dealHtml();const nb=document.querySelector(`[data-pick="${id}"]`);if(nb)nb.focus();return}
  const bx=e.target.closest("[data-box]");
