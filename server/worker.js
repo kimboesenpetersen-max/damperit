@@ -88,13 +88,19 @@ export default {
       if (tooMany(req)) return json(req, { fejl: "for_mange" }, 429);
       let b = {};
       try { b = await req.json(); } catch {}
-      const mail = String(b.mail || "").trim().toLowerCase();
+      const raw = String(b.mail || "").trim();
+      const mail = raw.toLowerCase();
       const kode = norm(b.kode);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) || kode.length < 6) return json(req, { fejl: "ugyldig" }, 400);
-      const q = new URLSearchParams({ "customer_details[email]": mail, status: "complete", limit: "50" });
-      q.append("expand[]", "data.payment_intent.latest_charge");
+      // Stripe skelner mellem store og små bogstaver i mailen, så vi prøver de almindelige stavemåder
+      const variants = [...new Set([raw, mail, mail.charAt(0).toUpperCase() + mail.slice(1)])];
+      const tests = [false, true].filter((t) => !t || env.STRIPE_TEST_KEY);
       // Søg i rigtige køb og (hvis testnøglen findes) i testkøb fra sandkassen
-      const lists = await Promise.all([false, true].filter((t) => !t || env.STRIPE_TEST_KEY).map((t) => stripe(env, "checkout/sessions?" + q, t)));
+      const lists = await Promise.all(variants.flatMap((m) => tests.map((t) => {
+        const q = new URLSearchParams({ "customer_details[email]": m, status: "complete", limit: "50" });
+        q.append("expand[]", "data.payment_intent.latest_charge");
+        return stripe(env, "checkout/sessions?" + q, t);
+      })));
       const found = [];
       for (const s of lists.flatMap((l) => (l && l.data) || [])) {
         const ch = s.payment_intent && s.payment_intent.latest_charge;
