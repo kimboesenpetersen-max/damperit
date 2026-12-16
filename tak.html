@@ -84,8 +84,7 @@ function findForm(msg){
  $("allw").innerHTML="";
 }
 async function load(){
- const qs=new URLSearchParams(location.search),s=qs.get("s"),old=qs.get("spil");
- if(!s&&old)return show(old.split(",").map(x=>x.split(".")).map(([id,key])=>({id,key})));
+ const qs=new URLSearchParams(location.search),s=qs.get("s");
  if(!s)return findForm("");
  $("lead").textContent="Vi tjekker din betaling …";
  try{
