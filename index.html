@@ -119,6 +119,32 @@ main{padding:32px clamp(16px,3vw,40px) 40px}
 .pv b{display:block;font-size:14px;margin-bottom:6px}
 .pv div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pv img{width:100%;border-radius:6px;display:block;border:1px solid var(--line)}
+.pv.shots>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shot{position:relative;display:block;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0e1b29;cursor:zoom-in;text-align:left}
+.shot img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 0;border:0;border-radius:0;transition:transform .3s}
+.shot:hover{border-color:var(--cyan)}.shot:hover img{transform:scale(1.05)}
+.shot .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#04182a55}
+.shot .play::before{content:"";width:46px;height:46px;border-radius:50%;background:var(--cyan) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%2304182a'/%3E%3C/svg%3E") center/26px no-repeat;box-shadow:0 4px 18px #0008}
+.shot .lbl{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(transparent,#04182ae6)}
+.art.zoom{cursor:pointer}
+.art .seebtn{position:absolute;right:14px;bottom:12px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;background:#0e1b29cc;color:var(--cyan);border:1px solid var(--cyan)}
+.lb{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 64px 18px;background:#06111df5;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+.lb[hidden]{display:none}.lb.on{opacity:1}
+.lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;transform:scale(.94);transition:transform .3s}
+.lb.on figure{transform:none}
+.lb img,.lb video{display:block;max-width:min(1280px,100%);max-height:calc(100svh - 190px);width:auto;height:auto;border-radius:10px;box-shadow:0 18px 60px #000a;background:#0e1b29}
+.lb video{width:min(1280px,100%)}
+.lb figcaption{text-align:center;color:var(--ink);font-weight:600;max-width:760px}
+.lb figcaption small{display:block;color:var(--mute);font-weight:500;font-size:13px;margin-top:2px}
+.lb .x,.lb .nv{position:absolute;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#1c2b3dd9;color:var(--ink);font-size:26px;line-height:1}
+.lb .x{top:10px;right:12px}.lb .nv{top:50%;margin-top:-24px}.lb .pr{left:10px}.lb .nx{right:10px}
+.lb .x:hover,.lb .nv:hover{border-color:var(--cyan);color:var(--cyan)}
+.lb .dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.lb .dots button{width:12px;height:12px;padding:0;border-radius:50%;border:0;background:#33506e}
+.lb .dots button.on{background:var(--cyan)}
+@media (max-width:760px){.pv.shots>div{grid-template-columns:repeat(2,minmax(0,1fr))}.lb{padding:58px 8px 14px}.lb .nv{top:auto;bottom:12px;margin:0}.lb .dots{margin:0 60px}.lb img,.lb video{max-height:calc(100svh - 210px)}}
+@media (prefers-reduced-motion:no-preference){.card.open .pv.shots .shot{animation:pop .4s both}.card.open .pv.shots .shot:nth-child(2){animation-delay:.06s}.card.open .pv.shots .shot:nth-child(3){animation-delay:.12s}.card.open .pv.shots .shot:nth-child(4){animation-delay:.18s}.card.open .pv.shots .shot:nth-child(5){animation-delay:.24s}.card.open .pv.shots .shot:nth-child(6){animation-delay:.3s}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .sec{margin-top:34px}
 .sec h2{font-size:22px;margin-bottom:12px}
 .list{display:grid;gap:10px}
@@ -186,6 +212,14 @@ footer{grid-column:1}
 <footer><div class="kontakt fk" data-k></div>© 2026 DamperIT solutions · damperit.dk</footer>
 </div>
 
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Billeder">
+ <button class="x" aria-label="Luk">×</button>
+ <button class="nv pr" aria-label="Forrige billede">‹</button>
+ <figure></figure>
+ <div class="dots"></div>
+ <button class="nv nx" aria-label="Næste billede">›</button>
+</div>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e8fe8"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
@@ -199,11 +233,23 @@ const P=[
  {id:"tidsreg",cat:"erhverv",name:"TidsReg",kind:"Erhvervsløsning",top:1,status:"Klar · prøveperiode",ready:1,
   line:"Enkel registrering af arbejdstid for små danske firmaer, så I overholder de nye regler.",
   more:["Til firmaer med 2-50 ansatte","Medarbejderen stempler ind og ud på få sekunder","Lederen ser overblik og kan dokumentere timerne","Klar til brug: nu i prøveperiode med de første rigtige brugere"],
-  words:"tid arbejdstid timer stempel løn regler firma"},
+  words:"tid arbejdstid timer stempel løn regler firma",
+  shots:[["billeder/tidsreg/1-overblik.webp","Overblik","Hvem er på arbejde lige nu, timer denne uge og advarsler"],
+   ["billeder/tidsreg/3-app-stempl.webp","Stempl ind og ud","Medarbejderen stempler på telefonen med ét tryk"],
+   ["billeder/tidsreg/4-app-mine-timer.webp","Mine timer","Medarbejderen ser sine egne timer uge for uge"],
+   ["billeder/tidsreg/2-timer-og-rettelser.webp","Timer og rettelser","Lederen ser og retter timer, og får besked ved for lidt hvile"],
+   ["billeder/tidsreg/5-loen-og-rapporter.webp","Løn og rapporter","Excel til lønnen og udskrift til Arbejdstilsynet"],
+   ["billeder/tidsreg/6-qr-kode.webp","QR-kode til døren","Hæng skiltet op, så stempler medarbejderne ved at scanne"]]},
  {id:"apv",cat:"erhverv",name:"APV",kind:"Erhvervsløsning",top:1,status:"Klar · prøveperiode",ready:1,
   line:"Lav, følg op på og dokumentér arbejdspladsvurderingen, uanset om I er to mand eller et helt rederi.",
   more:["Passer til værksted, kontor, butik, håndværker og rederi","Spring frit mellem lokationer, fejl og vurderinger","Handlingsplan med opfølgning, så intet bliver glemt","Klar til brug: nu i prøveperiode med de første rigtige brugere"],
-  words:"apv arbejdsmiljø sikkerhed handlingsplan firma"},
+  words:"apv arbejdsmiljø sikkerhed handlingsplan firma",
+  video:["video/apv-promovideo.mp4","video/apv-promovideo.webp","Se filmen","APV på halvandet minut"],
+  shots:[["billeder/apv/1-overblik.webp","Overblik","Alle fejl, frister og afdelinger samlet på én skærm"],
+   ["billeder/apv/2-stationer-og-skibe.webp","Afdelinger","Hver station og hvert skib har sin egen status og APV"],
+   ["billeder/apv/3-spoergeskema.webp","Spørgeskema","Svar OK, Problem eller Ikke relevant. Lovkravet står ved spørgsmålet"],
+   ["billeder/apv/4-sygefravaer.webp","Sygefravær","Kun samlede tal, og procenten regnes ud af sig selv"],
+   ["billeder/apv/5-handlingsplan.webp","Handlingsplan","Risiko, ansvarlig og deadline, så intet bliver glemt"]]},
  {id:"uf",cat:"apps",name:"UF",kind:"App til iPhone og Android",top:1,status:"Under udvikling",
   line:"Al din træning hele livet: styrke, løb med GPS, kost, kropsdata og en AI-coach samlet i én app.",
   more:["Styrketræning og cardio med GPS","Kost og kropsdata over mange år","Træn sammen med venner eller en coach"],
@@ -262,11 +308,12 @@ const ART={
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const art=(id,s,w)=>`<svg viewBox="${w?"-600 -75 1200 150":"-300 -75 600 150"}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-600" y="-75" width="1200" height="150" fill="url(#pcb)" opacity=".7"/><g transform="translate(0 4) scale(${s})">${ART[id]}</g></svg>`;
 const ic=id=>`<svg class="ic" viewBox="-75 -75 150 150" aria-hidden="true"><g transform="scale(.8)">${ART[id]}</g></svg>`;
+const gal=p=>(p.video?[{v:1,src:p.video[0],poster:p.video[1],t:p.video[2],d:p.video[3]}]:[]).concat((p.shots||[]).map(([src,t,d])=>({src,t,d})));
 const card=(p,col)=>`<article class="card${col==="col"?" mini":""}" id="c-${p.id}"${col==="col"?` tabindex="0" aria-expanded="false"`:""}>
- <div class="art${p.img?" photo":""}">${p.img?`<img src="${p.img}" alt=""${p.pos?` style="object-position:${p.pos}"`:""}>`:art(p.id,.95)}<span class="tag${p.live||p.ready?" live":""}">${esc(p.status)}</span></div>
+ <div class="art${p.img?" photo":""}${p.shots?" zoom":""}"${p.shots?` data-gal="${p.id}" data-i="0" role="button" tabindex="0" aria-label="Se billeder af ${esc(p.name)}"`:""}>${p.shots?`<span class="seebtn">${p.video?"Se billeder og film":"Se billeder"} ›</span>`:""}${p.img?`<img src="${p.img}" alt=""${p.pos?` style="object-position:${p.pos}"`:""}>`:art(p.id,.95)}<span class="tag${p.live||p.ready?" live":""}">${esc(p.status)}</span></div>
  <div class="body"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.name)}</h3>${p.sub?`<span class="sub2">${esc(p.sub)}</span>`:""}${p.alder?`<div class="chips">${col==="col"||col==="lvl"?"":`<span>${esc(p.niveau)} · ${esc(p.alder)}</span>`}${p.spillere?`<span>${esc(p.spillere)}</span>`:""}</div>`:""}<p>${esc(p.line)}</p>
- <ul class="more">${p.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>${p.pages?`<div class="pv"><b>Kig i spillet</b><div>${p.pages.map(u=>`<img src="${u}" alt="Side fra spillet" loading="lazy">`).join("")}</div></div>`:""}
- ${col==="col"?`<span class="mhint">${p.buy?"49 kr. · ":""}Tryk for at se mere ›</span>`:""}<div class="acts">${p.buy?`<a class="btn go" href="${p.buy}">Køb · 49 kr.</a>`:""}${p.live?`<a class="btn go" href="${p.live}" target="_blank" rel="noopener">Spil nu</a>`:""}<button class="btn" data-more="${p.id}" aria-expanded="false">Læs mere</button>${p.cat==="escape"&&!p.buy?`<span class="soon">Kommer snart til salg</span>`:""}</div></div></article>`;
+ <ul class="more">${p.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>${p.shots?`<div class="pv shots"><b>Kig i programmet</b><div>${gal(p).map((g,i)=>`<button class="shot" data-gal="${p.id}" data-i="${i}" aria-label="${esc(g.t)}: ${esc(g.d)}"><img src="${g.v?g.poster:g.src}" alt="" loading="lazy">${g.v?`<span class="play"></span>`:""}<span class="lbl">${esc(g.t)}</span></button>`).join("")}</div></div>`:""}${p.pages?`<div class="pv"><b>Kig i spillet</b><div>${p.pages.map(u=>`<img src="${u}" alt="Side fra spillet" loading="lazy">`).join("")}</div></div>`:""}
+ ${col==="col"?`<span class="mhint">${p.buy?"49 kr. · ":""}Tryk for at se mere ›</span>`:""}<div class="acts">${p.shots?`<button class="btn go" data-gal="${p.id}" data-i="0">${p.video?"Se billeder og film":"Se billeder"}</button>`:""}${p.buy?`<a class="btn go" href="${p.buy}">Køb · 49 kr.</a>`:""}${p.live?`<a class="btn go" href="${p.live}" target="_blank" rel="noopener">Spil nu</a>`:""}<button class="btn" data-more="${p.id}" aria-expanded="false">Læs mere</button>${p.cat==="escape"&&!p.buy?`<span class="soon">Kommer snart til salg</span>`:""}</div></div></article>`;
 const block=L=>`<a class="card wide" href="#escape"><div class="art${L[0]&&L[0].img?" photo":""}">${L[0]&&L[0].img?`<img src="${L[0].img}" alt="">`:art("escape",.95,1)}<span class="tag">${L.length} ${L.length===1?"spil":"spil"}</span></div>
  <div class="body"><span class="kind">Samling</span><h3>Escape-spil</h3><p>Escape rooms på papir til børnefamilier og selskaber. Print, spil og knæk koden sammen. 49 kr. pr. spil, eller 3 julespil for 100 kr.</p><div class="chips">${BOX.map(b=>`<span>${b[0]} · ${b[1]}</span>`).join("")}</div>
  <div class="acts"><span class="btn go">Gå ind</span></div></div></a>`;
@@ -313,8 +360,10 @@ function render(){
  }
 }
 function grow(c,on){c.classList.toggle("mini",!on);c.setAttribute("aria-expanded",on);if(!on){c.classList.remove("open");const b=c.querySelector("[data-more]");if(b){b.textContent="Læs mere";b.setAttribute("aria-expanded",false)}}}
-view.addEventListener("keydown",e=>{const c=e.target.closest(".card.mini");if(c&&e.target===c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();grow(c,1)}});
+view.addEventListener("keydown",e=>{const ga=e.target.closest(".art[data-gal]");if(ga&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openGal(ga.dataset.gal,0,ga);return}const c=e.target.closest(".card.mini");if(c&&e.target===c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();grow(c,1)}});
 view.addEventListener("click",e=>{
+ const gb=e.target.closest("[data-gal]");
+ if(gb){openGal(gb.dataset.gal,+gb.dataset.i,gb);return}
  const mc=e.target.closest(".col .card");
  if(mc&&mc.classList.contains("mini")){e.preventDefault();grow(mc,1);return}
  if(mc&&e.target.closest(".art,h3")){grow(mc,0);return}
@@ -327,6 +376,39 @@ view.addEventListener("click",e=>{
  const j=e.target.closest("[data-jump]");
  if(j){const p=P.find(x=>x.id===j.dataset.jump);pend=p.id;if(location.hash==="#"+p.cat)render();else location.hash=p.cat}
 });
+/* lysboks med billeder og film */
+const lb=document.getElementById("lb"),lbFig=lb.querySelector("figure"),lbDots=lb.querySelector(".dots");let G=null,gi=0,gFrom=null,gTimer=0;
+function showGal(i){
+ const L=G.items;gi=(i+L.length)%L.length;const g=L[gi];
+ lbFig.innerHTML=(g.v?`<video src="${g.src}" poster="${g.poster}" controls playsinline autoplay muted preload="auto"></video>`:`<img src="${g.src}" alt="${esc(g.t)}">`)+`<figcaption>${esc(g.t)}<small>${esc(g.d)} · ${gi+1} af ${L.length}</small></figcaption>`;
+ lbDots.innerHTML=L.map((x,k)=>`<button data-go="${k}" class="${k===gi?"on":""}" aria-label="${esc(x.t)}"></button>`).join("");
+ lb.querySelectorAll(".nv").forEach(b=>b.hidden=L.length<2);
+}
+function openGal(id,i,from){
+ const p=P.find(x=>x.id===id);if(!p||!p.shots)return;
+ G={p,items:gal(p)};gFrom=from||null;lb.setAttribute("aria-label","Billeder af "+p.name);
+ clearTimeout(gTimer);showGal(i||0);lb.hidden=false;document.documentElement.style.overflow="hidden";
+ requestAnimationFrame(()=>requestAnimationFrame(()=>lb.classList.add("on")));lb.querySelector(".x").focus();
+}
+function closeGal(){
+ if(lb.hidden)return;lb.classList.remove("on");const v=lbFig.querySelector("video");if(v)v.pause();
+ document.documentElement.style.overflow="";gTimer=setTimeout(()=>{lb.hidden=true;lbFig.innerHTML=""},250);
+ if(gFrom&&document.contains(gFrom))gFrom.focus();
+}
+lb.addEventListener("click",e=>{
+ if(e.target.closest(".x")||e.target===lb)return closeGal();
+ if(e.target.closest(".pr"))return showGal(gi-1);
+ if(e.target.closest(".nx"))return showGal(gi+1);
+ const d=e.target.closest("[data-go]");if(d)showGal(+d.dataset.go);
+});
+document.addEventListener("keydown",e=>{
+ if(lb.hidden)return;
+ if(e.key==="Escape")closeGal();else if(e.key==="ArrowLeft")showGal(gi-1);else if(e.key==="ArrowRight")showGal(gi+1);
+ else if(e.key==="Tab"){const f=[...lb.querySelectorAll("button:not([hidden]),video")];const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+});
+let tx=null;
+lb.addEventListener("touchstart",e=>{tx=e.target.closest("video")?null:e.touches[0].clientX},{passive:true});
+lb.addEventListener("touchend",e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50)showGal(gi+(dx<0?1:-1))});
 q.addEventListener("input",render);
 window.addEventListener("hashchange",()=>{q.value="";ef=null;const k=pend;window.scrollTo(0,0);render();if(k)pend=null});
 render();
