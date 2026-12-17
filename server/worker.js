@@ -14,6 +14,18 @@ const PLINKS = {
   plink_1Un77kEWtQOgo8RFa490uuhx: [JL, JG, NB], plink_1Un78mEWtQOgo8RFnXArKx1Y: [JL, AP, NB],
   plink_1Un79kEWtQOgo8RFpD0CMUuU: [JT, JG, AP], plink_1Un7AiEWtQOgo8RFfAw1uiwO: [JT, JG, NB],
   plink_1Un7BdEWtQOgo8RFxxoSzmtQ: [JT, AP, NB], plink_1Un7CXEWtQOgo8RFl4f8uMI7: [JG, AP, NB],
+  // Juleuret står stille (17. dec):
+  plink_1UnjaXEWtQOgo8RFMYcddB7i: [JU],
+  plink_1UnjbXEWtQOgo8RFAntrNeom: [JL, JT, JU],
+  plink_1UnjcNEWtQOgo8RFQ8YN7iN4: [JL, JG, JU],
+  plink_1Unjd4EWtQOgo8RFH9Ekx8aF: [JL, AP, JU],
+  plink_1UnjdlEWtQOgo8RF3VQag0qr: [JL, NB, JU],
+  plink_1UnjeSEWtQOgo8RFh32l3au5: [JT, JG, JU],
+  plink_1UnjfCEWtQOgo8RFDLVsEy2k: [JT, AP, JU],
+  plink_1UnjftEWtQOgo8RFSCBL3RE0: [JT, NB, JU],
+  plink_1UnjgaEWtQOgo8RFNiQbIpEq: [JG, AP, JU],
+  plink_1UnjhGEWtQOgo8RFMBxI4fDc: [JG, NB, JU],
+  plink_1UnjhuEWtQOgo8RF7ETdMkm7: [AP, NB, JU],
   // testtilstand (Stripe-sandkassen):
   plink_1UnHMIIZozTQMyIpsCsH6fwf: [AP], plink_1UnHN3IZozTQMyIp4ONXFpM9: [JL, JT, JG],
 };
