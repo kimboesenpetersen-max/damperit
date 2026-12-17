@@ -4,7 +4,7 @@
 //   GAME_KEYS   – JSON {"juleland":"<nøgle>",...} til dekryptering af PDF-filerne
 //   STRIPE_TEST_KEY – (valgfri) samme slags nøgle fra Stripes testtilstand, kun til afprøvning
 // Hvilke spil hvert betalingslink giver (ikke hemmeligt). Nyt link = ny linje her.
-const JL = "juleland", JT = "juletog", KM = "kullamannen", JG = "julegaard", AP = "apotek", NB = "nissebageri";
+const JL = "juleland", JT = "juletog", KM = "kullamannen", JG = "julegaard", AP = "apotek", NB = "nissebageri", JU = "juleur";
 const PLINKS = {
   plink_1Un3l8EWtQOgo8RFo0KNbPLN: [JL], plink_1Un3mCEWtQOgo8RFOocwEL30: [JT],
   plink_1Un608EWtQOgo8RF8hl2tFIy: [KM], plink_1Un616EWtQOgo8RFEQevFHLR: [JG],
