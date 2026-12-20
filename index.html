@@ -68,7 +68,10 @@ main{padding:32px clamp(16px,3vw,40px) 40px}
 .more{display:none;margin:4px 0 0;padding:0 0 0 18px;color:#d4e1ee}
 .more li{margin:3px 0}
 .card.open .more{display:block}
-.wide{grid-column:1/-1;text-decoration:none;color:var(--ink)}
+.wide{text-decoration:none;color:var(--ink)}
+.grid.even{align-items:stretch}
+.art.photo.cover{background:#0b1a24}
+.art.photo.cover img{object-position:50% 50%}
 .wide .acts .btn{pointer-events:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .chips span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--cyan)}
@@ -112,7 +115,6 @@ main{padding:32px clamp(16px,3vw,40px) 40px}
 .fhead h2{margin:0}
 .art.photo{height:190px;background:#3a2412}
 .art.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:block}
-.wide .art.photo{height:220px}
 .sub2{font-size:15px;color:var(--mute);margin-top:-4px}
 .pv{display:none;margin-top:6px}
 .card.open .pv{display:block}
@@ -324,7 +326,7 @@ const card=(p,col)=>`<article class="card${col==="col"?" mini":""}" id="c-${p.id
  <div class="body"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.name)}</h3>${p.sub?`<span class="sub2">${esc(p.sub)}</span>`:""}${p.alder?`<div class="chips">${col==="col"||col==="lvl"?"":`<span>${esc(p.niveau)} · ${esc(p.alder)}</span>`}${p.spillere?`<span>${esc(p.spillere)}</span>`:""}</div>`:""}<p>${esc(p.line)}</p>
  <ul class="more">${p.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>${p.shots?`<div class="pv shots"><b>Kig i programmet</b><div>${gal(p).map((g,i)=>`<button class="shot" data-gal="${p.id}" data-i="${i}" aria-label="${esc(g.t)}: ${esc(g.d)}"><img src="${g.v?g.poster:g.src}" alt="" loading="lazy">${g.v?`<span class="play"></span>`:""}<span class="lbl">${esc(g.t)}</span></button>`).join("")}</div></div>`:""}${p.pages?`<div class="pv"><b>Kig i spillet</b><div>${p.pages.map(u=>`<img src="${u}" alt="Side fra spillet" loading="lazy">`).join("")}</div></div>`:""}
  ${col==="col"?`<span class="mhint">${p.buy?"49 kr. · ":""}Tryk for at se mere ›</span>`:""}<div class="acts">${p.shots?`<button class="btn go" data-gal="${p.id}" data-i="0">${p.video?"Se billeder og film":"Se billeder"}</button>`:""}${p.buy?`<a class="btn go" href="${p.buy}">Køb · 49 kr.</a>`:""}${p.live?`<a class="btn go" href="${p.live}" target="_blank" rel="noopener">Spil nu</a>`:""}${p.dl?`<a class="btn go" href="${p.dl}" download>Hent til Windows</a>`:""}<button class="btn" data-more="${p.id}" aria-expanded="false">Læs mere</button>${p.cat==="escape"&&!p.buy?`<span class="soon">Kommer snart til salg</span>`:""}</div></div></article>`;
-const block=L=>`<a class="card wide" href="#escape"><div class="art${L[0]&&L[0].img?" photo":""}">${L[0]&&L[0].img?`<img src="${L[0].img}" alt="">`:art("escape",.95,1)}<span class="tag">${L.length} ${L.length===1?"spil":"spil"}</span></div>
+const block=L=>`<a class="card wide" href="#escape"><div class="art photo cover"><img src="billeder/escape-cover.webp" alt="Escape puzzle"><span class="tag">${L.length} ${L.length===1?"spil":"spil"}</span></div>
  <div class="body"><span class="kind">Samling</span><h3>Escape-spil</h3><p>Escape rooms på papir til børnefamilier og selskaber. Print, spil og knæk koden sammen. 49 kr. pr. spil, eller 3 julespil for 100 kr.</p><div class="chips">${BOX.map(b=>`<span>${b[0]} · ${b[1]}</span>`).join("")}</div>
  <div class="acts"><span class="btn go">Gå ind</span></div></div></a>`;
 const row=p=>`<button class="row" data-jump="${p.id}">${ic(p.id)}<div><b>${esc(p.name)}</b><span>${esc(p.line)}</span></div><em>${esc(p.status)}</em></button>`;
@@ -365,7 +367,7 @@ function render(){
    <div class="fhead"><h2>${ef[1]}: fra ${parseInt(BOX.find(b=>b[0]===ef[1])[1])} år</h2><button class="btn" data-box="">Vis alle</button></div>
    ${L.length?`<div class="grid">${L.map(p=>card(p,"lvl")).join("")}</div>`:`<p class="empty">Der er ingen spil her endnu. Flere er på vej.</p>`}`
    :`<div class="cols">${BOX.map(col).join("")}</div>`}`;
-  }else view.innerHTML=`<div class="grid">${P.filter(p=>p.cat===c.id).map(card).join("")}${c.id==="spil"?block(esc_):""}</div>`;
+  }else view.innerHTML=`<div class="grid${c.id==="spil"?" even":""}">${P.filter(p=>p.cat===c.id).map(card).join("")}${c.id==="spil"?block(esc_):""}</div>`;
   openPend();
  }
 }
