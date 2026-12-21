@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {createTestActivation} from './activation.mjs';
+
+test('aktiveringslink kræver betalt testmiljø, sendes til købermail, kan ikke genbruges og udløber',async t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  db.exec("CREATE TABLE orders (id TEXT PRIMARY KEY, email TEXT, state TEXT); INSERT INTO orders VALUES ('a','a@example.test','pending'),('b','b@example.test','test_ready')");
+  let tick=1000, fail=false;
+  const messages=[];
+  const gate=createTestActivation({db,origin:'http://127.0.0.1',now:()=>tick,deliver:async m=>{if(fail) throw Error('test mailbox offline'); messages.push(m);}});
+  const bodyFor=(send)=>(async()=>send ? Buffer.from(new URLSearchParams({token:send}).toString()):null);
+  const call=async (method,link,token)=>{
+    const req={method,headers:{'content-type':'application/x-www-form-urlencoded'}};
+    const res={writeHead(code,headers){this.code=code;this.headers=headers;},end(text){this.text=text;}};
+    await gate.handle(req,res,new URL(link),bodyFor(token)); return res;
+  };
+  assert.equal(await gate.send('a'),false);
+  db.exec("UPDATE orders SET state='test_ready' WHERE id='a'");
+  assert.deepEqual(await Promise.all([gate.send('a'),gate.send('a')]),[true,true]);
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].to,'a@example.test');
+  const first=messages[0].link, token=new URL(first).searchParams.get('token');
+  assert.equal(db.prepare("SELECT token_hash FROM test_activations WHERE order_id='a'").get().token_hash.includes(token),false);
+  assert.match((await call('GET',first)).text,/Bekræft testadgang/);
+  assert.equal((await call('GET',first)).code,200);
+  assert.equal((await call('POST',first,'invalid')).code,410);
+  const attempts=await Promise.all([call('POST',first,token),call('POST',first,token)]);
+  assert.deepEqual(attempts.map(r=>r.code).sort(),[200,410]);
+  assert.equal(attempts[0].headers['referrer-policy'],'no-referrer');
+  assert.equal(await gate.send('a'),false);
+  fail=true;
+  await assert.rejects(gate.send('b'),/offline/);
+  fail=false;
+  assert.equal(await gate.send('b'),true);
+  assert.equal(messages[1].to,'b@example.test');
+  tick+=30*60*1000;
+  assert.equal((await call('GET',messages[1].link)).code,410);
+});
