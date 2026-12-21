@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { createTestActivation } from './activation.mjs';
 
 const amounts = {apv: 20000, tidsreg: 20000, both: 30000};
 const tracked = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded']);
@@ -11,7 +12,7 @@ const headers = {'cache-control':'no-store','content-type':'text/plain; charset=
 const reply = (res, code, message) => { res.writeHead(code, headers); res.end(message); };
 const body = async (req) => { const chunks=[]; let bytes=0; for await (const chunk of req) { bytes+=chunk.length; if(bytes>65536) return null; chunks.push(chunk); } return Buffer.concat(chunks); };
 
-export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision }) {
+export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, now }) {
   const local = ['127.0.0.1','localhost','[::1]'];
   const publicUrl = new URL(origin);
   if (publicUrl.origin !== origin || (!local.includes(publicUrl.hostname) && publicUrl.protocol !== 'https:')) throw new Error('Ugyldig checkout-adresse');
@@ -25,6 +26,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
     );`);
   const lookup = db.prepare('SELECT * FROM orders WHERE id = ?');
   const pending = new Map();
+  const activation=deliverTestActivation && provision ? createTestActivation({db, origin, deliver:deliverTestActivation, now}) : null;
 
   async function complete(event) {
     if (event.livemode !== false) return;
@@ -39,14 +41,17 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
     if (session.livemode !== false || session.mode !== 'subscription' || session.status !== 'complete' || session.payment_status !== 'paid' ||
         lines.length !== 1 || session.line_items.has_more || lines[0].quantity !== 1 ||
         p?.id !== priceIds[o.plan] || p?.unit_amount !== amounts[o.plan] || p?.currency !== 'dkk' ||
-        p?.recurring?.interval !== 'month' || p?.recurring?.interval_count !== 1) return;
+        p?.recurring?.interval !== 'month' || p?.recurring?.interval_count !== 1 ||
+        (activation && session.customer_details?.email?.toLowerCase() !== o.email.toLowerCase())) return;
     db.prepare("UPDATE orders SET state='paid' WHERE id=? AND state='pending'").run(key);
-    if (!provision || lookup.get(key)?.state === 'test_ready') return;
+    if (!provision) return;
     if (pending.has(key)) return pending.get(key);
+    if (lookup.get(key)?.state === 'test_ready') return activation?.send(key);
     const task = Promise.resolve().then(async () => {
       // Adapter must be isolated and use orderId as its durable idempotency key.
       await provision({orderId:key, companyName:o.company, email:o.email, plan:o.plan});
       db.prepare("UPDATE orders SET state='test_ready' WHERE id=? AND state='paid'").run(key);
+      await activation?.send(key);
     });
     pending.set(key,task);
     try { await task; } finally { pending.delete(key); }
@@ -64,7 +69,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
         db.prepare('INSERT INTO orders (id,company,email,plan) VALUES (?,?,?,?)').run(id,company,email,plan);
         try {
           const s = await stripe.checkout.sessions.create({
-            mode:'subscription', line_items:[{price:priceIds[plan],quantity:1}],
+            mode:'subscription', integration_identifier:'damperit-erhverv-sandbox-kpfzjthm', line_items:[{price:priceIds[plan],quantity:1}],
             customer_email:email, client_reference_id:id,
             success_url:origin+'/checkout/retur?session_id={CHECKOUT_SESSION_ID}',
             cancel_url:origin+'/checkout/afbrudt',
@@ -81,6 +86,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
         if(tracked.has(event.type)) await complete(event);
         return reply(res,200,'OK');
       }
+      if(activation && url.pathname==='/test/aktiver') return await activation.handle(req,res,url,body);
       if(req.method==='GET' && url.pathname==='/checkout/retur'){
         const id=url.searchParams.get('session_id') || '';
         const o=sessionId.test(id) && db.prepare('SELECT state FROM orders WHERE stripe_session=?').get(id);
