@@ -208,3 +208,17 @@ main:has(#q:not(:placeholder-shown)) .product-info{display:none}
 .product-price strong{color:var(--cyan);font-size:1.12rem}
 .product-price small{flex-basis:100%;color:var(--mute);font-size:.875rem}
 main:has(#q:not(:placeholder-shown)) .product-price{display:none}
+
+.ask{max-width:100%;margin-top:.4rem}
+.product-price .ask{flex-basis:100%}
+.ask summary.btn{cursor:pointer;list-style:none;padding:.6rem 1rem;gap:.8rem;line-height:1.4}
+.ask summary::-webkit-details-marker{display:none}
+.ask summary::after{content:"";width:.48rem;height:.48rem;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.ask[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.ask .reply{display:grid;justify-items:start;gap:.8rem;padding:.9rem 0 .4rem;overflow-wrap:anywhere}
+.ask .reply p{margin:0;max-width:66ch;color:var(--ink)}
+.ask .reply .acts{padding:0}
+.ask .reply .btn{padding:.5rem .85rem;text-align:center;line-height:1.4}
+.ask .reply strong{user-select:all;color:var(--cyan);font-size:inherit}
+@media(max-width:540px){.ask .btn{width:100%;justify-content:center}.ask .acts{width:100%}}
+.card:has(.ask){transform:none;transition:none}

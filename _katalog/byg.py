@@ -33,7 +33,8 @@ if __name__=="__main__":
   assert d['view'] or key=='start'
   if key in ('apv','tidsreg'):
    name='APV' if key=='apv' else 'TidsReg'
-   prices=f'<div class="product-price"><strong>{name} · 200 kr. pr. måned</strong><span>APV og TidsReg samlet · 300 kr. pr. måned</span><small>Der opkræves ikke moms.</small></div>'
+   prices=f'<div class="product-price"><strong>{name} · 200 kr. pr. måned</strong><span>APV og TidsReg samlet · 300 kr. pr. måned</span><small>Der opkræves ikke moms.</small>'
+   prices+=(root/'_katalog'/f'{key}-bestil.html').read_text()+'</div>'
    body=body.replace('<div id="view">',prices+'\n  <div id="view">')
   extra=root/'_katalog'/f'{key}.html'
   if extra.exists():
@@ -43,7 +44,7 @@ if __name__=="__main__":
   out.write_text(body)
 
 # Opdater kun datoen ved indholdsmæssige ændringer.
-lastmod={'/erhverv/apv/':'2026-12-21','/erhverv/tidsregistrering/':'2026-12-21'}
+lastmod={'/erhverv/':'2026-12-21','/erhverv/kom-i-gang/':'2026-12-21','/erhverv/apv/':'2026-12-21','/erhverv/tidsregistrering/':'2026-12-21'}
 pages=[*paths.values(),'/spil/chakra-taarne/','/erhverv/kom-i-gang/']
 def entry(path):
  date=f'<lastmod>{lastmod[path]}</lastmod>' if path in lastmod else ''
