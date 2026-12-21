@@ -1,3 +1,5 @@
+import {checkoutForm} from './form.mjs';
+import {testAddress} from './local.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -12,7 +14,7 @@ const headers = {'cache-control':'no-store','content-type':'text/plain; charset=
 const reply = (res, code, message) => { res.writeHead(code, headers); res.end(message); };
 const body = async (req) => { const chunks=[]; let bytes=0; for await (const chunk of req) { bytes+=chunk.length; if(bytes>65536) return null; chunks.push(chunk); } return Buffer.concat(chunks); };
 
-export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, now }) {
+export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, access, now }) {
   const local = ['127.0.0.1','localhost','[::1]'];
   const publicUrl = new URL(origin);
   if (publicUrl.origin !== origin || (!local.includes(publicUrl.hostname) && publicUrl.protocol !== 'https:')) throw new Error('Ugyldig checkout-adresse');
@@ -26,7 +28,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
     );`);
   const lookup = db.prepare('SELECT * FROM orders WHERE id = ?');
   const pending = new Map();
-  const activation=deliverTestActivation && provision ? createTestActivation({db, origin, deliver:deliverTestActivation, now}) : null;
+  const activation=deliverTestActivation && provision ? createTestActivation({db, origin, deliver:deliverTestActivation, access, now}) : null;
 
   async function complete(event) {
     if (event.livemode !== false) return;
@@ -59,11 +61,16 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
   const server = createServer(async (req,res) => {
     try {
       const url = new URL(req.url, origin);
+      if(access && req.method==='GET' && url.pathname==='/checkout'){
+        res.writeHead(200,{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"});
+        return res.end(checkoutForm(priceIds));
+      }
       if (req.method === 'POST' && url.pathname === '/checkout') {
         if (!req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) return reply(res,415,'Brug købsformularen.');
         const bytes = await body(req); if(!bytes) return reply(res,413,'Formularen er for stor.');
         const form = new URLSearchParams(bytes.toString());
         const company = form.get('company')?.trim() || '', email = form.get('email')?.trim() || '', plan = form.get('plan') || '';
+        if(access && (!testAddress.test(email)||email.length>100||company.length<2||company.length>80)) return reply(res,400,'Brug testdata og en adresse på @example.test.');
         if(!Object.hasOwn(amounts,plan) || !Object.hasOwn(priceIds,plan) || !company || company.length>120 || /[\u0000-\u001f]/.test(company) || email.length>254 || !emailPattern.test(email)) return reply(res,400,'Udfyld firmanavn og e-mail, og vælg et tilgængeligt testprodukt.');
         const id=randomUUID();
         db.prepare('INSERT INTO orders (id,company,email,plan) VALUES (?,?,?,?)').run(id,company,email,plan);
@@ -101,4 +108,3 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
   server.on('close',()=>db.close());
   return server;
 }
-

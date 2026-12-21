@@ -13,7 +13,7 @@ const respond = (res, status, message, html=false) => {
   res.end(message);
 };
 
-export function createTestActivation({db, origin, deliver, now=Date.now}) {
+export function createTestActivation({db, origin, deliver, access, now=Date.now}) {
   if(typeof deliver!=='function') throw new TypeError('Test delivery callback required');
   db.exec(`CREATE TABLE IF NOT EXISTS test_activations(
     order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders(id), token_hash TEXT UNIQUE NOT NULL,
@@ -62,12 +62,14 @@ export function createTestActivation({db, origin, deliver, now=Date.now}) {
     const row=hash && lookup.get(hash);
     if(!isValid(row)) return respond(res,410,'Testlinket er ugyldigt, udløbet eller allerede brugt.');
     if(req.method==='GET') return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bekræft testadgang</title><h1>Bekræft testadgang</h1><p>Dette åbner ikke for rigtig kundeadgang.</p><form method="post" action="/test/aktiver"><input type="hidden" name="token" value="${token}"><button type="submit">Bekræft</button></form></html>`,true);
+    const links=access?.(row.order_id);
+    if(access && !links?.length) return respond(res,503,'Testmiljøet er ikke tilgængeligt.');
     const result=db.prepare(`UPDATE test_activations SET redeemed_at=?
       WHERE token_hash=? AND redeemed_at IS NULL AND expires_at>?
       AND EXISTS(SELECT 1 FROM orders WHERE id=order_id AND state='test_ready')`).run(now(),hash,now());
     if(result.changes!==1) return respond(res,410,'Testlinket er ugyldigt, udløbet eller allerede brugt.');
+    if(links) return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testadgang</title><h1>Opret jeres administrator</h1>${links.map(([name,href])=>`<p><a target="_blank" rel="noopener noreferrer" href="${href}">Åbn ${name}</a></p>`).join('')}</html>`,true);
     return respond(res,200,'Testadgang bekræftet. Der er ikke udstedt produktionsadgang.');
   }
   return {send,handle};
 }
-
