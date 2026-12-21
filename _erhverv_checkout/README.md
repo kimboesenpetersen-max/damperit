@@ -13,4 +13,6 @@ Ikke klar til offentlig drift. Intet i mappen installerer, starter eller udgiver
 - Før lancering: e-mail- og engangsaktivering bundet til det købte firmarum, sikker integration til APV/TidsReg, idempotent oprettelse på tværs af processer, vedvarende genforsøg og driftsalarmer, afklaring af moms og opsigelse, håndtering af fornyelse/mislykket betaling/annullering, adgangsstyring og backup-gendannelse uden at ændre eksisterende kundemiljøer. Opret ikke offentlige betalingssider, før det er verificeret.
 
 
-Kør den valgfrie integrationstest med `APV_TEST_FIXTURE=/absolut/sti/til/apv/test/checkout-fixture.js npm test`. Installér APV-fixturens egne afhængigheder først (se kladde [APV #6](https://github.com/kimboesenpetersen-max/apv/pull/6)). Testen bruger kun lokale instanser, verificerer oprettelse af to fiktive firmaer, første administrator og adskilt adgang; selve Stripe Checkout simuleres.
+## Engangslink i lokal test
+
+Den valgfrie integrationstest simulerer en mail kun til den købte ordres e-mail, efter Stripe-bekræftelse og oprettelse af testfirma. Testen bruger en falsk indbakke i hukommelsen, og `npm start` tilslutter hverken en mailudbyder eller kundeadgang. At hente linket godkender ikke noget; bekræftelse kræver en separat handling. Linket udløber efter 30 minutter og kan ikke genbruges. Ingen virkelig mail bliver sendt. Produktion kræver en varig mailkø med genforsøg og en aktiveringshandling, der tildeler adgang til den rigtige administrator.
