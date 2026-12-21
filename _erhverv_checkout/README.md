@@ -16,3 +16,5 @@ Ikke klar til offentlig drift. Intet i mappen installerer, starter eller udgiver
 ## Engangslink i lokal test
 
 Den valgfrie integrationstest simulerer en mail kun til den købte ordres e-mail, efter Stripe-bekræftelse og oprettelse af testfirma. Testen bruger en falsk indbakke i hukommelsen, og `npm start` tilslutter hverken en mailudbyder eller kundeadgang. At hente linket godkender ikke noget; bekræftelse kræver en separat handling. Linket udløber efter 30 minutter og kan ikke genbruges. Ingen virkelig mail bliver sendt. Produktion kræver en varig mailkø med genforsøg og en aktiveringshandling, der tildeler adgang til den rigtige administrator.
+
+Tilføj `TIDSREG_TEST_FIXTURE=/absolut/sti/til/tidsreg/server/test/checkout-fixture.js` til samme testkommando for også at prøve APV + TidsReg. Fixturen findes i [TidsReg #5](https://github.com/kimboesenpetersen-max/time-registrering./pull/5). Testen indløser TidsRegs eksisterende administratorinvitation; den indløser ikke aktiveringslinks for rigtige kunder.
