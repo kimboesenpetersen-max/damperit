@@ -1,0 +1,14 @@
+# DamperIT: checkout-spike i testmiljø
+
+Ikke klar til offentlig drift. Intet i mappen installerer, starter eller udgiver en tjeneste på den eksisterende server. Ingen Stripe-nøgler eller kundeoplysninger må gemmes i repoet. Brug kun opdigtede testdata.
+
+**Testet flow:** forbered checkout ud fra serverens plan/pris-mapping, godkend kun Stripe-testevents med SDK'ets signaturkontrol, kræv faktisk bekræftet betaling og korrekt DKK-månedspris, og registrér købet varigt i en separat SQLite-fil. Kvitteringssiden udsteder aldrig loginadgang. Fejl ved en testadapter giver HTTP 503, så Stripe kan prøve igen; adapteren skal selv anvende ordre-id som varig idempotensnøgle. Eksekverbar startfil tilslutter aldrig en produktionsadapter.
+
+- Node.js 22.13+; installer biblioteket med `npm ci`.
+- Kør `npm test` (ingen netværk, ingen Stripe-nøgle; svar fra Stripe Checkout og adapter simuleres, webhook-signaturer kontrolleres med Stripe SDK).
+- Konfigurér en separat Stripe-sandkasse, opret kun APV i første test (200 DKK månedligt), og brug en hemmelig testnøgle og særskilt webhook-hemmelighed via miljøvariabler. For denne isolerede test er prisen et teknisk fixture, **ikke en beslutning om moms**.
+- `CHECKOUT_ORIGIN`: checkout-serverens offentlige HTTPS-origin eller loopback med port til lokal test. `CHECKOUT_DB`: særskilt skrivbar sti uden for webroden. `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_APV`; lad `STRIPE_PRICE_TIDSREG` og `STRIPE_PRICE_BOTH` være tomme, indtil TidsReg er testet. Start med `npm start` (lytter kun på loopback).
+- Website formular: `POST /checkout` med `application/x-www-form-urlencoded` og felterne `plan` (`apv`, `tidsreg`, `both`), `company`, `email`. Hold endpoint frakoblet i produktion. Ved manuel test kan en lokal HTML-formular sende til loopback.
+- Webhook: `POST /stripe/webhook`, Stripe CLI eller en særskilt HTTPS-testadresse. Abonnér kun på `checkout.session.completed` og `checkout.session.async_payment_succeeded` her. Forsøg et gennemført køb, annullering, en gentaget event og checkout efter en kort serversvigt. Test aldrig med et rigtigt kort eller på escape-shoppen.
+- Før lancering: e-mail- og engangsaktivering bundet til det købte firmarum, sikker integration til APV/TidsReg, idempotent oprettelse på tværs af processer, vedvarende genforsøg og driftsalarmer, afklaring af moms og opsigelse, håndtering af fornyelse/mislykket betaling/annullering, adgangsstyring og backup-gendannelse uden at ændre eksisterende kundemiljøer. Opret ikke offentlige betalingssider, før det er verificeret.
+
