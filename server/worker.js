@@ -153,7 +153,7 @@ export default {
       }
       const r = await stripe(env, "checkout/sessions?limit=1", false);
       const t = env.STRIPE_TEST_KEY ? !!(await stripe(env, "checkout/sessions?limit=1", true)) : null;
-      return json(req, { stripe: !!r, test: t, spil: Object.keys(JSON.parse(env.GAME_KEYS || "{}")).length });
+      return json(req, { stripe: !!r, test: t, spil: Object.keys({ ...JSON.parse(env.GAME_KEYS || "{}"), ...JSON.parse(env.GAME_KEYS_2 || "{}") }) });
     }
 
     return json(req, { fejl: "ukendt" }, 404);
