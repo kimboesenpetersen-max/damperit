@@ -67,10 +67,10 @@ const P=[
   words:"rejse guide ferie by sprog app"},
  {id:"chakra",cat:"spil",name:"Chakra Tårne",kind:"Tårnforsvar til PC",status:"Gratis",ready:1,img:"/billeder/chakra/3-taarne.webp",
   live:"/spil/chakra-taarne/",dl:"/spil/chakra-taarne/ChakraTaarne-Windows.exe",
-  line:"Byg tårne af de fem elementer, kombinér dem til stærke kombi-tårne, og stop ninja-horderne, før de når byen. Spil alene, sammen eller mod hinanden.",
-  more:["10 baner i kampagnen og Endeløs, når en bane er klaret","Spil sammen eller mod hinanden i By-krig, hvor huse bliver til gader","Øv dig mod computeren på Let, Normal eller Svær","Spil direkte i browseren, eller hent det til Windows uden at installere noget","Windows siger måske \"Windows beskyttede din pc\" første gang: tryk Flere oplysninger og så Kør alligevel"],
-  shots:[["/billeder/chakra/1-menu.webp","Menu","Vælg kampagne, Endeløs eller By-krig"],["/billeder/chakra/2-bane.webp","Kirsebærhaven","En af de 10 baner"],["/billeder/chakra/3-taarne.webp","Tårne i kamp","Element-tårne med glød"],["/billeder/chakra/4-by-krig.webp","By-krig","Byg huse, så fjenderne må gå en lang omvej"],["/billeder/chakra/5-opgrader.webp","Opgrader","Vælg Mester eller kombi-tårn"]],
-  words:"chakra tårne tårnforsvar tower defence defense ninja spil pc windows gratis multiplayer"}
+  line:"Byg tårne af de fem elementer, kombinér dem til stærke kombi-tårne og det mægtige Kataklysme-tårn, og stop ninja-horderne, før de når byen. Spil alene, sammen eller mod hinanden.",
+  more:["Nyt i version 1.6: Kataklysme-tårnet, 55 tårne på trin IV og ny grafik på alle 10 baner","10 baner i kampagnen og Endeløs, når en bane er klaret","Spil sammen eller mod hinanden i By-krig, hvor huse bliver til gader","Øv dig mod computeren på Let, Normal eller Svær","Spil direkte i browseren, eller hent det til Windows uden at installere noget","Windows siger måske \"Windows beskyttede din pc\" første gang: tryk Flere oplysninger og så Kør alligevel"],
+  shots:[["/billeder/chakra/1-menu.webp","Menu","Prøv Kataklysme, kampagne eller By-krig"],["/billeder/chakra/2-bane.webp","Kirsebærhaven","En af de 10 baner"],["/billeder/chakra/3-taarne.webp","Kataklysme","Kædelyn og magma midt i byen"],["/billeder/chakra/4-by-krig.webp","By-krig","Byg huse, så fjenderne må gå en lang omvej"],["/billeder/chakra/5-opgrader.webp","Opgrader","Storm og Lava bliver til Kataklysme"]],
+  words:"chakra tårne kataklysme tårnforsvar tower defence defense ninja spil pc windows gratis multiplayer"}
 ];
 const CATS=[
  {id:"escape",hide:1,parent:"spil",name:"Escape-spil",short:"Escape",icon:"",title:"Escape-spil",lead:"Escape rooms på papir, som du printer og spiller derhjemme. Til børnefamilier, fødselsdage og firmafester. Spillene står efter sværhed: Let fra 6 år, Middel fra 10 år og Svær fra 15 år."},
