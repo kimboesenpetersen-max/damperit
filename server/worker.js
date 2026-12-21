@@ -81,9 +81,25 @@ function gamesFor(env, s) {
   return map[s.payment_link] || [];
 }
 
-function withKeys(env, ids) {
+// Læser en nøgle-hemmelighed uden at gå ned, hvis den er skrevet lidt forkert
+// (fx "krøllede" anførselstegn fra Word, eller uden { }). Fejl giver bare ingen nøgler.
+function readKeys(raw) {
+  if (!raw) return {};
+  const fixed = String(raw).trim().replace(/[\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  for (const t of [fixed, "{" + fixed + "}"]) {
+    try { const o = JSON.parse(t); if (o && typeof o === "object" && !Array.isArray(o)) return o; } catch (e) {}
+  }
+  const out = {};
+  for (const m of fixed.matchAll(/["']?([a-z0-9_-]+)["']?\s*[:=]\s*["']?([A-Za-z0-9_-]{16,})["']?/gi)) out[m[1]] = m[2];
+  return out;
+}
+function allKeys(env) {
   // GAME_KEYS_2 er til nye spil (Cloudflare kan ikke vise en gemt hemmelighed, så den gamle røres ikke)
-  const keys = { ...JSON.parse(env.GAME_KEYS || "{}"), ...JSON.parse(env.GAME_KEYS_2 || "{}") };
+  return { ...readKeys(env.GAME_KEYS), ...readKeys(env.GAME_KEYS_2) };
+}
+
+function withKeys(env, ids) {
+  const keys = allKeys(env);
   return [...new Set(ids)].filter((id) => keys[id]).map((id) => ({ id, key: keys[id] }));
 }
 
@@ -153,7 +169,7 @@ export default {
       }
       const r = await stripe(env, "checkout/sessions?limit=1", false);
       const t = env.STRIPE_TEST_KEY ? !!(await stripe(env, "checkout/sessions?limit=1", true)) : null;
-      return json(req, { stripe: !!r, test: t, spil: Object.keys({ ...JSON.parse(env.GAME_KEYS || "{}"), ...JSON.parse(env.GAME_KEYS_2 || "{}") }) });
+      return json(req, { stripe: !!r, test: t, spil: Object.keys(allKeys(env)), nye: Object.keys(readKeys(env.GAME_KEYS_2)), nye_sat: !!env.GAME_KEYS_2 });
     }
 
     return json(req, { fejl: "ukendt" }, 404);
