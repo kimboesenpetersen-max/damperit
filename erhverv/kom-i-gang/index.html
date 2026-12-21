@@ -8,11 +8,11 @@
 <button class="btn" type="button" id="stamp">Stempl ind</button><p id="time-result" role="status">Maja er ikke stemplet ind.</p></div></section></div>
 <p class="demo-note">Demoen kræver hverken konto eller kort. Eksempeldata gemmes ikke.</p>
 <section class="card"><div class="body"><h2>Vælg abonnement</h2><p>Fast pris pr. firma, op til 50 ansatte. Intet opstartsgebyr, når I selv går i gang.</p>
-<form method="post" id="checkout" data-checkout-endpoint=""><fieldset disabled><legend>Vælg moduler</legend>
+<form method="post" id="checkout" data-checkout-endpoint=""><fieldset><legend>Vælg moduler</legend>
 <label><input type="radio" name="plan" value="apv" data-price="200" checked> APV</label>
 <label><input type="radio" name="plan" value="tidsreg" data-price="200"> TidsReg</label>
 <label><input type="radio" name="plan" value="both" data-price="300"> APV + TidsReg</label></fieldset>
-<p><strong id="price" aria-live="polite">200 kr. pr. måned</strong></p><button class="btn go" type="submit" disabled>Gå til betaling</button><p id="checkout-status">Onlinekøb er ikke åbent endnu.</p></form>
+<p><strong id="price" aria-live="polite">200 kr. pr. måned</strong></p><fieldset id="buyer" hidden disabled><legend>Firmaoplysninger</legend><label>Firmanavn <input name="company" autocomplete="organization" maxlength="120" required></label><label>Arbejdsmail <input name="email" type="email" autocomplete="email" maxlength="254" required></label></fieldset><button class="btn go" type="submit" disabled>Gå til betaling</button><p id="checkout-status">Onlinekøb er ikke åbent endnu.</p></form>
 <p>Vagtplanlægning er under udvikling og kan ikke købes endnu.</p>
 <h3>Vil I have personlig hjælp til opstart?</h3><p>Fortæl os, hvad I har brug for. Vi kan aftale et besøg og give jer et tilbud på opsætningen.</p><a class="btn" href="mailto:damperits@gmail.com?subject=Tilbud%20eller%20hj%C3%A6lp%20til%20ops%C3%A6tning">Få et personligt tilbud</a></div></section>
 <section class="card"><div class="body"><h2>Opdateringer og feedback</h2><p>Løbende forbedringer er med i abonnementet. Vi opdaterer APV-programmet, når relevante APV-lovkrav ændres.</p><p>Du kan melde en fejl eller foreslå en forbedring. Vi tager imod forslag, men lover ikke, at de bliver gennemført eller kommer med i en bestemt opdatering. Vi udgiver opdateringer, når de er klar, uden fast udgivelsesplan.</p><p>Henvendelser er skriftlige, uden døgnvagt eller garanteret svartid.</p><a class="btn" href="mailto:damperits@gmail.com?subject=APV%20eller%20TidsReg%3A%20fejl%20eller%20forslag">Meld en fejl eller send et forslag</a></div></section>
