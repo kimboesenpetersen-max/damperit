@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://damperit.dk/</loc></url>
+  <url><loc>https://damperit.dk/erhverv/</loc></url>
+  <url><loc>https://damperit.dk/apps/</loc></url>
+  <url><loc>https://damperit.dk/spil/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/</loc></url>
+  <url><loc>https://damperit.dk/erhverv/apv/</loc></url>
+  <url><loc>https://damperit.dk/erhverv/tidsregistrering/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/frigatten-jul-land/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/det-sidste-juletog/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/kullamannens-gaeld/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/den-tomme-julegaard/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/apotekerens-giftskab/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/fanget-i-nissebageriet/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/juleuret-staar-stille/</loc></url>
+  <url><loc>https://damperit.dk/spil/escape-room/da-julefyret-gik-ud/</loc></url>
   <url><loc>https://damperit.dk/spil/chakra-taarne/</loc></url>
 </urlset>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DamperIT – APV, tidsregistrering og print-selv-escape-spil</title>
+<meta name="description" content="Find programmer til APV og tidsregistrering hos DamperIT, eller vælg et dansk escape-spil, som du kan printe og spille derhjemme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/katalog.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="side" aria-label="Hovedmenu">
+  <a href="/" aria-label="Til startsiden"><img class="logo" alt="DamperIT solutions" src="/billeder/katalog/illustration-0.webp"></a>
+  <div class="nav" id="nav"></div>
+  <div class="kontakt" data-k></div>
+  <small>damperit.dk</small>
+</nav>
+
+<main>
+  <div class="top">
+    <div>
+      <h1 id="ttl">Programmer, apps og spil samlet ét sted</h1>
+      <p id="lead">Vælg en kategori i menuen, eller søg direkte.</p>
+    </div>
+    <label class="find"><span hidden>Søg</span>
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Søg fx tid, træning, spil" autocomplete="off">
+    </label>
+  </div>
+  <div id="view"></div>
+</main>
+
+
+<footer><div class="kontakt fk" data-k></div>© 2026 DamperIT solutions · damperit.dk</footer>
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Billeder">
+ <button class="x" aria-label="Luk">×</button>
+ <button class="nv pr" aria-label="Forrige billede">‹</button>
+ <figure></figure>
+ <div class="dots"></div>
+ <button class="nv nx" aria-label="Næste billede">›</button>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e8fe8"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+<pattern id="pcb" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M0 30h18l8-8h20M30 60V44l8-8" stroke="#2d5c86" stroke-width="1.5" fill="none"/><circle cx="46" cy="22" r="3" fill="none" stroke="#2d5c86" stroke-width="1.5"/><circle cx="38" cy="36" r="2.5" fill="#2d5c86"/></pattern>
+</defs>
+</svg>
+
+<script src="/katalog.js"></script>
+<!-- Cloudflare Web Analytics (besøgstæller, ingen cookies) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c63675588eeb45cf97467bb27c5154c7"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
+

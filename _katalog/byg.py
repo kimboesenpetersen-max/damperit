@@ -1,0 +1,38 @@
+# Kør python3 _katalog/byg.py efter rettelser i katalog.js. Kræver Node.js.
+from pathlib import Path
+import os,json,re,html
+root=Path(__file__).resolve().parents[1]
+os.chdir(root)
+s=Path('_katalog/skabelon.html').read_text()
+meta={
+'start':('DamperIT – APV, tidsregistrering og print-selv-escape-spil','Find programmer til APV og tidsregistrering hos DamperIT, eller vælg et dansk escape-spil, som du kan printe og spille derhjemme.'),
+'erhverv':('APV og tidsregistrering til virksomheder','Se skærmbilleder fra APV og TidsReg, og kontakt Kim om en prøveperiode til din virksomhed.'),
+'apps':('Apps til træning, kost og rejser','Følg udviklingen af UF, FitGotchi og Quick-guide til træning, kost og rejser.'),
+'spil':('Spil online og escape rooms til print','Spil Chakra Tårne på pc, eller print et dansk escape room til en spilleaften med venner og familie.'),
+'escape':('Print-selv-escape rooms på dansk fra 6, 10 og 15 år','Vælg mellem otte escape-spil til print. Se gåderne, vælg sværhedsgrad og find et spil til børn, teenagere eller voksne.'),
+'apv':('APV-program til digital arbejdspladsvurdering','Lav spørgeskemaer og handlingsplaner, og følg op på problemer på tværs af afdelinger. Se billeder og video af APV-programmet.'),
+'tidsreg':('TidsReg – tidsregistrering for små virksomheder','Registrér arbejdstid på mobilen, ret timer og eksportér til Excel til lønkørsel. Se TidsReg til virksomheder med 2–50 ansatte.')}
+domain='https://damperit.dk'
+import subprocess
+data=json.loads(subprocess.check_output(['node','_katalog/render.cjs']))
+paths,products=data['paths'],data['P']
+assert paths and paths["start"]=="/"
+if __name__=="__main__":
+ for item in products:
+  if item['cat']=='escape':
+   meta[item['id']]=(item['name']+' – escape room fra '+item['alder'].strip('+')+' år',item['line'].split('. ')[0]+'. '+item['more'][0]+'. Print selv for 49 kr.')
+ for key,path in paths.items():
+  title,desc=meta[key]
+  if key!='start': title+=' | DamperIT'
+  body=s.replace('<body>',f'<body data-page="{key}">')
+  body=re.sub('<title>.*?</title>.*?<link rel="preconnect"',f'<title>{html.escape(title)}</title>\n<meta name="description" content="{html.escape(desc)}">\n<link rel="canonical" href="{domain+path}">\n<link rel="preconnect"',body,flags=re.S)
+  d=data['pages'][key]
+  body=body.replace('id="nav"></div>','id="nav">'+d['nav']+'</div>').replace('data-k></div>','data-k>'+d['kHtml']+'</div>').replace('id="view"></div>','id="view">'+d['view']+'</div>')
+  body=re.sub('id="ttl">.*?</h1>', 'id="ttl">'+html.escape(d['title'])+'</h1>',body)
+  body=re.sub('id="lead">.*?</p>', 'id="lead">'+html.escape(d['lead'])+'</p>',body)
+  assert d['view'] or key=='start'
+  out=root/path.strip('/')/'index.html'
+  out.parent.mkdir(parents=True,exist_ok=True)
+  out.write_text(body)
+
+(root/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{domain}{path}</loc></url>\n' for path in [*paths.values(),'/spil/chakra-taarne/'])+'</urlset>\n')
