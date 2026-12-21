@@ -100,8 +100,8 @@ const games={juleland:"frigatten-jul-land",juletog:"det-sidste-juletog",kullaman
 for(const [id,slug] of Object.entries(games))paths[id]=paths.escape+slug+"/";
 const page=document.body.dataset.page||"start";
 const product=P.find(p=>p.id===page);
-const titles={apv:"APV – digital arbejdspladsvurdering",tidsreg:"TidsReg – tidsregistrering for små virksomheder",escape:"Print-selv-escape rooms på dansk"};
-const intro={apv:"Fra spørgeskema til handlingsplan. Se, hvem der følger op på hvert problem, og hvornår det skal være løst.",tidsreg:"Medarbejderne stempler ind på telefonen. Du får timerne samlet til løn og rapporter."};
+const titles={apv:"Billig og enkel APV til små virksomheder",tidsreg:"TidsReg – tidsregistrering for små virksomheder",escape:"Print-selv-escape rooms på dansk"};
+const intro={apv:"Kryds af i spørgeskemaet, giv opgaverne en ansvarlig og en frist, og hold styr på det hele ét sted.",tidsreg:"Medarbejderne stempler ind på telefonen. Du får timerne samlet til løn og rapporter."};
 function legacy(){
  const id=location.hash.slice(1);
  if(Object.hasOwn(paths,id))location.replace(paths[id]+location.search);
