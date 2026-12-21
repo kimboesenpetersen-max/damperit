@@ -203,3 +203,8 @@ footer{grid-column:1}
 .product-info aside{margin-top:1.5rem;padding:1.25rem 1.25rem .75rem;border-radius:14px;background:var(--side);border:1px solid var(--line);border-left:4px solid var(--cyan)}
 .product-info aside a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-underline-offset:4px}
 main:has(#q:not(:placeholder-shown)) .product-info{display:none}
+
+.product-price{max-width:780px;margin:0 0 1.25rem;padding:.85rem 1rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1.25rem;background:var(--side);border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:12px}
+.product-price strong{color:var(--cyan);font-size:1.12rem}
+.product-price small{flex-basis:100%;color:var(--mute);font-size:.875rem}
+main:has(#q:not(:placeholder-shown)) .product-price{display:none}

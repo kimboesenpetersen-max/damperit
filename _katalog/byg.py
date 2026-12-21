@@ -31,6 +31,10 @@ if __name__=="__main__":
   body=re.sub('id="ttl">.*?</h1>', 'id="ttl">'+html.escape(d['title'])+'</h1>',body)
   body=re.sub('id="lead">.*?</p>', 'id="lead">'+html.escape(d['lead'])+'</p>',body)
   assert d['view'] or key=='start'
+  if key in ('apv','tidsreg'):
+   name='APV' if key=='apv' else 'TidsReg'
+   prices=f'<div class="product-price"><strong>{name} · 200 kr. pr. måned</strong><span>APV og TidsReg samlet · 300 kr. pr. måned</span><small>Der opkræves ikke moms.</small></div>'
+   body=body.replace('<div id="view">',prices+'\n  <div id="view">')
   extra=root/'_katalog'/f'{key}.html'
   if extra.exists():
    body=body.replace('</main>',extra.read_text()+'</main>')
