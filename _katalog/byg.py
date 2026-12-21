@@ -10,7 +10,7 @@ meta={
 'apps':('Apps til træning, kost og rejser','Følg udviklingen af UF, FitGotchi og Quick-guide til træning, kost og rejser.'),
 'spil':('Spil online og escape rooms til print','Spil Chakra Tårne på pc, eller print et dansk escape room til en spilleaften med venner og familie.'),
 'escape':('Print-selv-escape rooms på dansk fra 6, 10 og 15 år','Vælg mellem otte escape-spil til print. Se gåderne, vælg sværhedsgrad og find et spil til børn, teenagere eller voksne.'),
-'apv':('APV-program til digital arbejdspladsvurdering','Lav spørgeskemaer og handlingsplaner, og følg op på problemer på tværs af afdelinger. Se billeder og video af APV-programmet.'),
+'apv':('Billig og enkel APV til små virksomheder','Enkel og overskuelig APV til små virksomheder. Udfyld spørgeskemaet, lav en handlingsplan, og se, hvem der følger op.'),
 'tidsreg':('TidsReg – tidsregistrering for små virksomheder','Registrér arbejdstid på mobilen, ret timer og eksportér til Excel til lønkørsel. Se TidsReg til virksomheder med 2–50 ansatte.')}
 domain='https://damperit.dk'
 import subprocess
@@ -31,8 +31,17 @@ if __name__=="__main__":
   body=re.sub('id="ttl">.*?</h1>', 'id="ttl">'+html.escape(d['title'])+'</h1>',body)
   body=re.sub('id="lead">.*?</p>', 'id="lead">'+html.escape(d['lead'])+'</p>',body)
   assert d['view'] or key=='start'
+  extra=root/'_katalog'/f'{key}.html'
+  if extra.exists():
+   body=body.replace('</main>',extra.read_text()+'</main>')
   out=root/path.strip('/')/'index.html'
   out.parent.mkdir(parents=True,exist_ok=True)
   out.write_text(body)
 
-(root/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{domain}{path}</loc></url>\n' for path in [*paths.values(),'/spil/chakra-taarne/'])+'</urlset>\n')
+# Opdater kun datoen ved indholdsmæssige ændringer.
+lastmod={'/erhverv/apv/':'2026-12-21','/erhverv/tidsregistrering/':'2026-12-21'}
+pages=[*paths.values(),'/spil/chakra-taarne/','/erhverv/kom-i-gang/']
+def entry(path):
+ date=f'<lastmod>{lastmod[path]}</lastmod>' if path in lastmod else ''
+ return f'  <url><loc>{domain}{path}</loc>{date}</url>'
+(root/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+'\n'.join(map(entry,pages))+'\n</urlset>\n')
