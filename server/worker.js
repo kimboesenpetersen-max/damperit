@@ -98,6 +98,17 @@ function allKeys(env) {
   return { ...readKeys(env.GAME_KEYS), ...readKeys(env.GAME_KEYS_2) };
 }
 
+// Filnavnet (første 12 tegn af sha256 af nøglen) står allerede åbent i repoet, så det er sikkert at vise.
+// Bruges til at tjekke, at en nøgle er skrevet helt rigtigt ind.
+async function fileIds(keys) {
+  const out = {};
+  for (const [id, k] of Object.entries(keys)) {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k)));
+    out[id] = [...h].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
+  }
+  return out;
+}
+
 function withKeys(env, ids) {
   const keys = allKeys(env);
   return [...new Set(ids)].filter((id) => keys[id]).map((id) => ({ id, key: keys[id] }));
@@ -169,7 +180,7 @@ export default {
       }
       const r = await stripe(env, "checkout/sessions?limit=1", false);
       const t = env.STRIPE_TEST_KEY ? !!(await stripe(env, "checkout/sessions?limit=1", true)) : null;
-      return json(req, { stripe: !!r, test: t, spil: Object.keys(allKeys(env)), nye: Object.keys(readKeys(env.GAME_KEYS_2)), nye_sat: !!env.GAME_KEYS_2 });
+      return json(req, { stripe: !!r, test: t, spil: Object.keys(allKeys(env)), nye: Object.keys(readKeys(env.GAME_KEYS_2)), nye_sat: !!env.GAME_KEYS_2, filer: await fileIds(allKeys(env)) });
     }
 
     return json(req, { fejl: "ukendt" }, 404);
