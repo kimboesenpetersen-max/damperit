@@ -2,9 +2,10 @@
 // Kører som gratis Cloudflare Worker. Hemmeligheder (sættes i Cloudflare, aldrig i koden):
 //   STRIPE_KEY  – begrænset Stripe-nøgle, der kun må LÆSE Checkout Sessions (rk_...)
 //   GAME_KEYS   – JSON {"juleland":"<nøgle>",...} til dekryptering af PDF-filerne
+//   GAME_KEYS_2 – samme slags JSON til spil lagt op senere (fx {"julefyr":"<nøgle>"})
 //   STRIPE_TEST_KEY – (valgfri) samme slags nøgle fra Stripes testtilstand, kun til afprøvning
 // Hvilke spil hvert betalingslink giver (ikke hemmeligt). Nyt link = ny linje her.
-const JL = "juleland", JT = "juletog", KM = "kullamannen", JG = "julegaard", AP = "apotek", NB = "nissebageri", JU = "juleur";
+const JL = "juleland", JT = "juletog", KM = "kullamannen", JG = "julegaard", AP = "apotek", NB = "nissebageri", JU = "juleur", JF = "julefyr";
 const PLINKS = {
   plink_1Un3l8EWtQOgo8RFo0KNbPLN: [JL], plink_1Un3mCEWtQOgo8RFOocwEL30: [JT],
   plink_1Un608EWtQOgo8RF8hl2tFIy: [KM], plink_1Un616EWtQOgo8RFEQevFHLR: [JG],
@@ -26,6 +27,23 @@ const PLINKS = {
   plink_1UnjgaEWtQOgo8RFNiQbIpEq: [JG, AP, JU],
   plink_1UnjhGEWtQOgo8RFMBxI4fDc: [JG, NB, JU],
   plink_1UnjhuEWtQOgo8RF7ETdMkm7: [AP, NB, JU],
+  // Da julefyret gik ud (21. dec):
+  plink_1Up4KhEWtQOgo8RF5LuH87Rn: [JF],
+  plink_1Up4LfEWtQOgo8RFT2lgpIDy: [JL, JT, JF],
+  plink_1Up4MSEWtQOgo8RFIpZmRpBN: [JL, JG, JF],
+  plink_1Up4NEEWtQOgo8RFyE2cPLdg: [JL, AP, JF],
+  plink_1Up4NzEWtQOgo8RFXoJZ9t73: [JL, NB, JF],
+  plink_1Up4OiEWtQOgo8RFdrPPMJbh: [JL, JU, JF],
+  plink_1Up4PSEWtQOgo8RFuaMRl9HE: [JT, JG, JF],
+  plink_1Up4QCEWtQOgo8RF08OEbZez: [JT, AP, JF],
+  plink_1Up4QvEWtQOgo8RFYKbdRx3N: [JT, NB, JF],
+  plink_1Up4RfEWtQOgo8RF9naZpwpX: [JT, JU, JF],
+  plink_1Up4SREWtQOgo8RF112ez4IQ: [JG, AP, JF],
+  plink_1Up4T9EWtQOgo8RF3McwgYzL: [JG, NB, JF],
+  plink_1Up4TrEWtQOgo8RFeETOfRPs: [JG, JU, JF],
+  plink_1Up4UaEWtQOgo8RFa47H5uru: [AP, NB, JF],
+  plink_1Up4VJEWtQOgo8RFXzvk0HDJ: [AP, JU, JF],
+  plink_1Up4W0EWtQOgo8RFIhOMFi8X: [NB, JU, JF],
   // testtilstand (Stripe-sandkassen):
   plink_1UnHMIIZozTQMyIpsCsH6fwf: [AP], plink_1UnHN3IZozTQMyIp4ONXFpM9: [JL, JT, JG],
 };
@@ -64,7 +82,8 @@ function gamesFor(env, s) {
 }
 
 function withKeys(env, ids) {
-  const keys = JSON.parse(env.GAME_KEYS || "{}");
+  // GAME_KEYS_2 er til nye spil (Cloudflare kan ikke vise en gemt hemmelighed, så den gamle røres ikke)
+  const keys = { ...JSON.parse(env.GAME_KEYS || "{}"), ...JSON.parse(env.GAME_KEYS_2 || "{}") };
   return [...new Set(ids)].filter((id) => keys[id]).map((id) => ({ id, key: keys[id] }));
 }
 
@@ -134,7 +153,7 @@ export default {
       }
       const r = await stripe(env, "checkout/sessions?limit=1", false);
       const t = env.STRIPE_TEST_KEY ? !!(await stripe(env, "checkout/sessions?limit=1", true)) : null;
-      return json(req, { stripe: !!r, test: t, spil: Object.keys(JSON.parse(env.GAME_KEYS || "{}")).length });
+      return json(req, { stripe: !!r, test: t, spil: Object.keys({ ...JSON.parse(env.GAME_KEYS || "{}"), ...JSON.parse(env.GAME_KEYS_2 || "{}") }) });
     }
 
     return json(req, { fejl: "ukendt" }, 404);
