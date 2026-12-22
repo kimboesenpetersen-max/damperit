@@ -62,7 +62,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       if(external && (req.headers.host!==publicUrl.host || req.headers['x-forwarded-for'] || (req.method==='POST' && req.headers.origin!==origin && req.url!=='/stripe/webhook')))return reply(res,403,'Kun lokal test.');
       const url = new URL(req.url, origin);
       if(access && req.method==='GET' && url.pathname==='/checkout'){
-        res.writeHead(200,{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"});
+        res.writeHead(200,{...headers,'referrer-policy':'strict-origin','content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"});
         return res.end(checkoutForm(priceIds,external));
       }
       if (req.method === 'POST' && url.pathname === '/checkout') {

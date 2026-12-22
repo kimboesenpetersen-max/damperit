@@ -26,12 +26,15 @@ test('Ekstern mailtest tillader kun formular fra testserverens egen adresse',asy
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(()=>server.close());
   const {request}=await import('node:http');
-  const send=(method,headers)=>new Promise((resolve,reject)=>{
+  const response=(method,headers)=>new Promise((resolve,reject)=>{
     const req=request({host:'127.0.0.1',port:server.address().port,path:'/checkout',method,headers},res=>{
-      res.resume();resolve(res.statusCode);
+      res.resume();resolve([res.statusCode,res.headers['referrer-policy']]);
     });req.on('error',reject);req.end();
   });
   const host=new URL(origin).host;
+  const send=async(method,headers)=>(await response(method,headers))[0];
+  assert.deepEqual(await response('GET',{host}),[200,'strict-origin']);
+  assert.equal(await send('POST',{host,origin:'null'}),403);
   assert.equal(await send('GET',{host}),200);
   assert.equal(await send('GET',{host:'example.test'}),403);
   assert.equal(await send('POST',{host,origin:'https://example.test'}),403);

@@ -25,6 +25,7 @@ test('aktiveringslink kræver betalt testmiljø, sendes til købermail, kan ikke
   assert.equal(db.prepare("SELECT token_hash FROM test_activations WHERE order_id='a'").get().token_hash.includes(token),false);
   assert.match((await call('GET',first)).text,/Bekræft testadgang/);
   assert.equal((await call('GET',first)).code,200);
+  assert.equal((await call('GET',first)).headers['referrer-policy'],'strict-origin');
   assert.equal((await call('POST',first,'invalid')).code,410);
   const attempts=await Promise.all([call('POST',first,token),call('POST',first,token)]);
   assert.deepEqual(attempts.map(r=>r.code).sort(),[200,410]);

@@ -8,8 +8,8 @@ const securityHeaders = {
   'x-content-type-options':'nosniff',
   'content-security-policy':"default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
-const respond = (res, status, message, html=false) => {
-  res.writeHead(status,{...securityHeaders,'content-type':html?'text/html; charset=utf-8':'text/plain; charset=utf-8'});
+const respond = (res, status, message, html=false, form=false) => {
+  res.writeHead(status,{...securityHeaders,'referrer-policy':form?'strict-origin':'no-referrer','content-type':html?'text/html; charset=utf-8':'text/plain; charset=utf-8'});
   res.end(message);
 };
 
@@ -61,7 +61,7 @@ export function createTestActivation({db, origin, deliver, access, now=Date.now}
     const hash=valid.test(token) && digest(token);
     const row=hash && lookup.get(hash);
     if(!isValid(row)) return respond(res,410,'Testlinket er ugyldigt, udløbet eller allerede brugt.');
-    if(req.method==='GET') return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bekræft testadgang</title><h1>Bekræft testadgang</h1><p>Dette åbner ikke for rigtig kundeadgang.</p><form method="post" action="/test/aktiver"><input type="hidden" name="token" value="${token}"><button type="submit">Bekræft</button></form></html>`,true);
+    if(req.method==='GET') return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bekræft testadgang</title><h1>Bekræft testadgang</h1><p>Dette åbner ikke for rigtig kundeadgang.</p><form method="post" action="/test/aktiver"><input type="hidden" name="token" value="${token}"><button type="submit">Bekræft</button></form></html>`,true,true);
     const links=access?.(row.order_id);
     if(access && !links?.length) return respond(res,503,'Testmiljøet er ikke tilgængeligt.');
     const result=db.prepare(`UPDATE test_activations SET redeemed_at=?
