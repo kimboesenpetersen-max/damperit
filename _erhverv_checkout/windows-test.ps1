@@ -22,11 +22,18 @@ try {
   $env:STRIPE_PRICE_APV='price_1UpCTVIZozTQMyIpq8OvpOng'
   $env:STRIPE_PRICE_TIDSREG='price_1UpINjIZozTQMyIp72NsIFQA'
   $env:STRIPE_PRICE_BOTH='price_1UpINmIZozTQMyIpGF7VyWpX'
-  node --test
+  # Resolve once, in PATH order, even when several Node installations exist.
+  $node = (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+  if ($RestartTest) {
+    $probe = Start-Process -FilePath $node -WorkingDirectory $PSScriptRoot -ArgumentList '--version' -WindowStyle Hidden -Wait -PassThru
+    if ($probe.ExitCode -ne 0) { throw 'Node kunne ikke startes.' }
+  }
+  & $node --test
   if ($LASTEXITCODE -ne 0) { throw 'Lokale tests fejlede.' }
   Remove-Item Env:DAMPERIT_TEST_ROOT -ErrorAction SilentlyContinue
   if ($Persistent) {
-    $env:DAMPERIT_TEST_ROOT = Join-Path $env:LOCALAPPDATA 'DamperIT-Checkout-Sandbox'
+    $parentDir = (Get-Item -LiteralPath $env:LOCALAPPDATA -Force).FullName
+    $env:DAMPERIT_TEST_ROOT = Join-Path $parentDir 'DamperIT-Checkout-Sandbox'
   }
   if ($RestartTest -and (Test-Path -LiteralPath $env:DAMPERIT_TEST_ROOT)) {
     throw 'Genstartsproeven kraever en ny sandkasse. Bevar den eksisterende mappe.'
@@ -39,23 +46,22 @@ try {
   $env:STRIPE_SECRET_KEY=Read-PrivateValue 'Stripe-testnoegle fra DamperIT sandbox'
   if ($env:STRIPE_SECRET_KEY -cnotmatch '^(sk|rk)_test_') { throw 'Kun testnoegler accepteres.' }
   if (!$RestartTest) {
-    node start.mjs
+    & $node start.mjs
     if ($LASTEXITCODE -ne 0) { throw 'Kunne ikke starte testserveren.' }
   } else {
     # Separate consoles let Ctrl+C stop just the current Node process.
-    $original = $env:DAMPERIT_TEST_ROOT
-    $node = (Get-Command node.exe -CommandType Application).Source
     foreach ($phase in 1..4) {
       Write-Host "Teststart $phase af 4. Vent paa kontrolleret backup ved hver afslutning."
       $folder = $env:DAMPERIT_TEST_ROOT
-      $before = @(Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter ((Split-Path -Leaf $folder)+'-backup-*') | Select-Object -ExpandProperty FullName)
+      $before = @(Get-ChildItem -LiteralPath $parentDir -Directory -Filter ((Split-Path -Leaf $folder)+'-backup-*') | Select-Object -ExpandProperty FullName)
       $process = Start-Process -FilePath $node -WorkingDirectory $PSScriptRoot -ArgumentList 'start.mjs' -PassThru -Wait -WindowStyle Normal
       if ($process.ExitCode -ne 0) { throw 'Testserveren stoppede med fejl.' }
-      $copies = @(Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter ((Split-Path -Leaf $folder)+'-backup-*') | Where-Object { $_.FullName -notin $before })
+      $copies = @(Get-ChildItem -LiteralPath $parentDir -Directory -Filter ((Split-Path -Leaf $folder)+'-backup-*') | Where-Object { $_.FullName -notin $before })
       if ($copies.Count -ne 1) { throw 'Mangler entydig ny testbackup.' }
       if ($phase -eq 3) {
-        $restored = $original+'-restored-'+[guid]::NewGuid().ToString('N')
-        & $node --input-type=module -e "import {coldCopy} from './snapshot.mjs';coldCopy(process.argv[1],process.argv[2])" $copies[0].FullName $restored
+        $source = $copies[0].FullName
+        $restored = Join-Path $copies[0].Parent.FullName ('DamperIT-Checkout-Sandbox-restored-'+[guid]::NewGuid().ToString('N'))
+        & $node --input-type=module -e "import {coldCopy} from './snapshot.mjs';coldCopy(process.argv[1],process.argv[2])" $source $restored
         if ($LASTEXITCODE -ne 0) { throw 'Gendannelsen fejlede.' }
         $env:DAMPERIT_TEST_ROOT = $restored
       }
