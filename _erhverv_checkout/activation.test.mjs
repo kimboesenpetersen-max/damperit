@@ -37,4 +37,5 @@ test('aktiveringslink kræver betalt testmiljø, sendes til købermail, kan ikke
   assert.equal(messages[1].to,'b@example.test');
   tick+=30*60*1000;
   assert.equal((await call('GET',messages[1].link)).code,410);
+  assert.equal(await gate.send("b"),false);
 });

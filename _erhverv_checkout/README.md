@@ -1,3 +1,5 @@
+Se [Windows-testen](WINDOWS-TEST.md) for den aktuelle APV-gren og frivillig levering til egen testindbakke. Den nye APV-gren er nødvendig for mail.test.mjs.
+
 # DamperIT: checkout-spike i testmiljø
 
 Ikke klar til offentlig drift. Intet i mappen installerer, starter eller udgiver en tjeneste på den eksisterende server. Ingen Stripe-nøgler eller kundeoplysninger må gemmes i repoet. Brug kun opdigtede testdata.

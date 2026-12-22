@@ -14,7 +14,7 @@ const headers = {'cache-control':'no-store','content-type':'text/plain; charset=
 const reply = (res, code, message) => { res.writeHead(code, headers); res.end(message); };
 const body = async (req) => { const chunks=[]; let bytes=0; for await (const chunk of req) { bytes+=chunk.length; if(bytes>65536) return null; chunks.push(chunk); } return Buffer.concat(chunks); };
 
-export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, access, now, reconcileMs=0 }) {
+export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, access, now, external=false, reconcileMs=0 }) {
   const local = ['127.0.0.1','localhost','[::1]'];
   const publicUrl = new URL(origin);
   if (publicUrl.origin !== origin || (!local.includes(publicUrl.hostname) && publicUrl.protocol !== 'https:')) throw new Error('Ugyldig checkout-adresse');
@@ -59,10 +59,11 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
   }
   const server = createServer(async (req,res) => {
     try {
+      if(external && (req.headers.host!==publicUrl.host || req.headers['x-forwarded-for'] || (req.method==='POST' && req.headers.origin!==origin && req.url!=='/stripe/webhook')))return reply(res,403,'Kun lokal test.');
       const url = new URL(req.url, origin);
       if(access && req.method==='GET' && url.pathname==='/checkout'){
         res.writeHead(200,{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"});
-        return res.end(checkoutForm(priceIds));
+        return res.end(checkoutForm(priceIds,external));
       }
       if (req.method === 'POST' && url.pathname === '/checkout') {
         if (!req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) return reply(res,415,'Brug købsformularen.');

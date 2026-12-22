@@ -1,4 +1,4 @@
-export function checkoutForm(prices){
+export function checkoutForm(prices,external=false){
   const options=[['apv','APV',200],['tidsreg','TidsReg',200],['both','APV + TidsReg',300]]
     .filter(([id])=>prices[id]).map(([id,name,price])=>`<label class="plan"><input type="radio" name="plan" value="${id}" required> ${name} <b>${price} kr./md.</b></label>`).join('');
   return `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testkøb | DamperIT</title>
@@ -6,6 +6,6 @@ export function checkoutForm(prices){
 <form method="post" action="/checkout"><strong>DamperIT · Kun test</strong><h1>Vælg abonnement</h1>${options}
 <label>Firmanavn<input name="company" required minlength="2" maxlength="80" placeholder="Testfirma"></label>
 <label>Mail til aktivering<input type="email" name="email" required maxlength="100" placeholder="test@example.test" pattern="[A-Za-z0-9_.+\\-]+@example\\.test"></label>
-<p>Brug kun opdigtede oplysninger og en adresse på @example.test. Aktiveringslinket går til den lokale testindbakke. Der trækkes ingen penge.</p>
+<p>Brug kun opdigtede oplysninger og en adresse på @example.test. ${external?'Aktiveringslinket sendes kun til den faste testindbakke. Åbn det på denne pc.':'Aktiveringslinket går til den lokale testindbakke.'} Der trækkes ingen penge.</p>
 <button>Fortsæt til Stripe-test →</button></form></html>`;
 }

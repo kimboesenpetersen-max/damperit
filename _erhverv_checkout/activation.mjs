@@ -31,7 +31,7 @@ export function createTestActivation({db, origin, deliver, access, now=Date.now}
       const order=eligible.get(orderId);
       if(!order) return false;
       const older=prior.get(orderId);
-      if(older?.redeemed_at!=null || older?.expires_at>now()) return false;
+      if(older) return false;
       const token=randomBytes(32).toString('base64url'), hash=digest(token);
       db.prepare(`INSERT INTO test_activations (order_id,token_hash,expires_at) VALUES (?,?,?)
          ON CONFLICT (order_id) DO UPDATE SET token_hash=excluded.token_hash, expires_at=excluded.expires_at
@@ -68,7 +68,7 @@ export function createTestActivation({db, origin, deliver, access, now=Date.now}
       WHERE token_hash=? AND redeemed_at IS NULL AND expires_at>?
       AND EXISTS(SELECT 1 FROM orders WHERE id=order_id AND state='test_ready')`).run(now(),hash,now());
     if(result.changes!==1) return respond(res,410,'Testlinket er ugyldigt, udløbet eller allerede brugt.');
-    if(links) return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testadgang</title><h1>Opret jeres administrator</h1>${links.map(([name,href])=>`<p><a target="_blank" rel="noopener noreferrer" href="${href}">Åbn ${name}</a></p>`).join('')}</html>`,true);
+    if(links) return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testadgang</title><h1>Opret jeres administrator</h1>${links.map(([name,href,code])=>`<p><a target="_blank" rel="noopener noreferrer" href="${href}">Åbn ${name}</a></p>${code?`<p>Kopiér engangskoden til APV. Den gælder i 30 minutter fra oprettelsen.</p><code>${code}</code>`:''}`).join('')}</html>`,true);
     return respond(res,200,'Testadgang bekræftet. Der er ikke udstedt produktionsadgang.');
   }
   return {send,handle};

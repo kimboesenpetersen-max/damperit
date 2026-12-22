@@ -67,7 +67,8 @@ test('Tre planer gennem lokal SMTP, engangslink, firmaadgang og login', {skip:!a
     for(const [key,url] of links){
       const secret='Demo-only-Pass-4682';
       if(key==='APV'){
-        const res=await post(url.origin+'/auth/foerste-admin',{name:'Test Admin',email,password:secret,password2:secret});
+        const code=page.match(/<code>([A-Za-z0-9_-]{32})<\/code>/)[1];
+        const res=await post(url.origin+'/auth/foerste-admin',{name:'Test Admin',code,password:secret,password2:secret});
         assert.equal(res.status,303);
         const login=await post(url.href,{login:email,password:secret});
         assert.equal(login.status,303);
