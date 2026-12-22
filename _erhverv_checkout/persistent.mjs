@@ -67,7 +67,7 @@ export function persistentSandbox({root,apvPath,timePath,phone}){
       app=tr.createApp(cfg);handler=app.handler;
     }
     const stopApp=()=>product==='apv'?app.close():app.db.close();
-    let server,base;
+    let server,base,setup;
     try{
       if(product==='apv'){
         const managed=app.db.prepare("SELECT 1 FROM sqlite_master WHERE name='buyer_invite'").get();
@@ -102,13 +102,32 @@ export function persistentSandbox({root,apvPath,timePath,phone}){
         try{
           if(!allowed||!await allowed(id))return deny(res,403);
           res.setHeader('Cache-Control','no-store');
+          if(product==='apv' && req.url.startsWith('/auth/login?setup=')){
+            if(req.method!=='GET'||!setup||setup.path!==req.url||Date.now()>=setup.expires||
+              app.db.prepare('SELECT claimed FROM buyer_invite').get()?.claimed!==null)return deny(res,410);
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'strict-origin',
+              'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
+            return res.end(`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+              <title>Aktivér APV</title><h1>Aktivér APV</h1><p>Engangskoden er udfyldt. Vælg din egen adgangskode.</p>
+              <form action="/auth/foerste-admin" method="post">
+              <input type="hidden" name="code" value="${setup.code}">
+              <p><label>Dit navn<br><input name="name" autocomplete="name" maxlength="200" required></label></p>
+              <p><label>Adgangskode (mindst 12 tegn)<br><input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="256" required></label></p>
+              <p><label>Gentag adgangskoden<br><input type="password" name="password2" autocomplete="new-password" minlength="12" maxlength="256" required></label></p>
+              <button>Aktivér APV og log ind</button></form></html>`);
+          }
           await handler(req,res);
         }catch{if(!res.headersSent)deny(res,503);else res.destroy()}
       });
       base=await listen(server,port||0,phone);
       cfg.port=server.address().port;cfg.adresse=cfg.baseUrl=base;
       if(!port)db.prepare('UPDATE tenants SET port=? WHERE id=? AND product=?').run(cfg.port,id,product);
-      running.set(key,{base,db:app.db,stop:async()=>{await close(server);stopApp()}});
+      running.set(key,{base,db:app.db,invite(){
+        setup={...issue(app.db,email,id),path:'/auth/login?setup='+randomBytes(32).toString('base64url')};
+        const current=setup.path;
+        setTimeout(()=>{if(setup?.path===current)setup=null},1800000).unref();
+        return base+current;
+      },stop:async()=>{await close(server);stopApp()}});
     }catch(error){if(server?.listening)await close(server);stopApp();throw error}
   }
   async function ensure(row){
@@ -144,7 +163,7 @@ export function persistentSandbox({root,apvPath,timePath,phone}){
         const buyer=a.db.prepare('SELECT email,claimed FROM buyer_invite WHERE order_id=?').get(id);
         if(!buyer||buyer.claimed!==null)return;
         a.db.prepare('UPDATE buyer_invite SET expires=0 WHERE order_id=? AND claimed IS NULL').run(id);
-        links.unshift(['APV',a.base+'/auth/login',issue(a.db,buyer.email,id).code]);
+        links.unshift(['APV',a.invite()]);
       }
       return links;
     },

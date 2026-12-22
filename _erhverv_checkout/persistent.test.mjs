@@ -68,8 +68,14 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   assert.deepEqual(claims.map(r=>r.status).sort(),[200,410]);
   const page=await claims.find(r=>r.ok).text();
   const [a,b]=[...page.matchAll(/href="([^"]+)"/g)].map(m=>new URL(m[1]));
-  const code=page.match(/<code>([A-Za-z0-9_-]{32})<\/code>/)[1],password='only-test-12345';
+  assert.match(page,/udfyldes automatisk/);
+  assert.equal((await fetch(a.href+'x')).status,410);
+  const form=await fetch(a);
+  assert.equal(form.headers.get('cache-control'),'no-store');
+  const code=(await form.text()).match(/type="hidden" name="code" value="([A-Za-z0-9_-]{32})"/)[1],password='only-test-12345';
   assert.equal((await post(a.origin+'/auth/foerste-admin',{name:'Admin',code,password,password2:password})).status,303);
+  assert.ok(!page.includes(code));
+  assert.equal((await fetch(a)).status,410);
   const send=path=>fetch(b.origin+path,{method:'POST',headers:{connection:'close','X-TR':'admin','Content-Type':'application/json'},body:JSON.stringify({login:email,secret:password})});
   assert.equal((await send('/api/invitation/'+b.searchParams.get('invitation'))).status,200);
   await stop();
@@ -90,7 +96,7 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   const reused=await post(a.origin+'/auth/foerste-admin',{name:'Admin',code,password,password2:password});
   assert.equal(reused.headers.get('location'),'/auth/login');
   assert.equal(reused.headers.has('set-cookie'),false);
-  const login=()=>post(a.href,{login:email,password});
+  const login=()=>post(a.origin+'/auth/login',{login:email,password});
   assert.equal((await login()).status,303);
   assert.equal((await send('/api/login')).status,200);
   for(const status of ['past_due','canceled','unpaid','paused']){

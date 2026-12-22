@@ -113,7 +113,7 @@ export function createTestActivation({db, origin, deliver, access, authorize, re
       AND EXISTS(SELECT 1 FROM orders WHERE id=order_id AND state='test_ready')`).run(now(),hash,now());
     if(result.changes!==1) return respond(res,410,'Testlinket er ugyldigt, udløbet eller allerede brugt.');
     db.prepare('DELETE FROM activation_outbox WHERE order_id=?').run(row.order_id);
-    if(links) return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testadgang</title><h1>Opret jeres administrator</h1>${links.map(([name,href,code])=>`<p><a target="_blank" rel="noopener noreferrer" href="${href}">Åbn ${name}</a></p>${code?`<p>Kopiér engangskoden til APV. Den gælder i 30 minutter fra oprettelsen.</p><code>${code}</code>`:''}`).join('')}</html>`,true);
+    if(links) return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testadgang</title><h1>Opret jeres administrator</h1>${links.map(([name,href,code])=>`<p><a target="_blank" rel="noopener noreferrer" href="${href}">Åbn ${name}</a></p>${name==='APV'&&href.includes('?setup=')?'<p>Engangskoden udfyldes automatisk via knappen ovenfor i 30 minutter. Vend tilbage hertil for at åbne det andet program, hvis du har købt begge.</p>':''}${code?`<p>Kopiér engangskoden til APV. Den gælder i 30 minutter fra oprettelsen.</p><code>${code}</code>`:''}`).join('')}</html>`,true);
     return respond(res,200,'Testadgang bekræftet. Der er ikke udstedt produktionsadgang.');
   }
   return {send,handle};
