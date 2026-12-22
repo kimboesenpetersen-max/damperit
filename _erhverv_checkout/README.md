@@ -1,3 +1,5 @@
+Med `-Persistent` kan den isolerede Windows-test bevare testfirmaer, kontrollere abonnement ved adgang og teste lokal backup. Se [Windows-testen](WINDOWS-TEST.md). Dette ændrer ingen installationer i drift.
+
 Se [Windows-testen](WINDOWS-TEST.md) for den aktuelle APV-gren og frivillig levering til egen testindbakke. Den nye APV-gren er nødvendig for mail.test.mjs.
 
 # DamperIT – kundeoprettelse i sandkassen
@@ -17,7 +19,7 @@ node --test
 - Ved produktvis oprettelse registrerer SQLite hvert afsluttet trin i `checkout_steps`. En pakke udløser først aktivering, når begge trin er gennemført. Hver adapter skal selv håndhæve `idempotencyKey` varigt sammen med firmaoprettelsen. Ved et nedbrud før kvittering kan samme kald komme igen efter to minutter.
 - `activation_outbox` holder styr på uafsluttet levering uden at gemme aktiveringslinket. Efter en uklar SMTP-kvittering kan der komme en ekstra mail. Genforsøget erstatter det gamle link, og et indløst link kan aldrig indløses igen.
 - `node --test recovery.test.mjs` afprøver en separat SQLite-fil med simulerede produktadaptere og Stripe. Ved genstart kontrolleres det aktuelle testabonnement før genoptagelse og igen ved indløsning. Der ændres ingen eksisterende adgange. Brug kun en ny testdatabase. Genoptagelse forudsætter de samme adaptere og samme prisopsætning.
-- Den interaktive Windows-test bruger fortsat midlertidige firmaer og en database i hukommelsen. Den har ingen varig genstartsfunktion og kræver ikke flere Stripe-rettigheder. Efter genstart kræves en ny testordre.
+- Den almindelige Windows-test uden -Persistent bruger fortsat midlertidige firmaer og en database i hukommelsen. Den har ingen varig genstartsfunktion og kræver ikke flere Stripe-rettigheder. Efter genstart kræves en ny testordre.
 
 ## Afgrænsning før drift
 

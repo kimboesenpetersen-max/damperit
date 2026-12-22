@@ -29,3 +29,19 @@ Brug den lokale, interaktive terminal til at indtaste SMTP-server, port, din ege
 5. Annullér kun det nyoprettede abonnement i sandkassen. Afslut med Ctrl+C. Del kun testresultater og fejl uden koder, links, adresser eller nøgler.
 
 Denne test bruger midlertidige firmaer og leverer ikke kundeadgang i drift. Den tester ikke adgang fra andre enheder. Ved genstart eller udløb skal der laves en ny testordre. Tjek abonnementer i sandkassen efter afbrudte forsøg. Stop ved fejl. Aktivér ikke livebetaling.
+
+## Valgfri test af genstart og gendannelse
+
+Den almindelige Windows-test er uændret. Til varige, isolerede testfirmaer skal sandkassens begrænsede nøgle desuden kunne læse abonnementer. Kør fra samme separate testmappe med den opdaterede checkout-gren. Brug kun opdigtede kundedata. Kopiér aldrig rigtige kundedatabaser ind i testmappen.
+
+```powershell
+powershell.exe -NoProfile -File ./damperit/_erhverv_checkout/windows-test.ps1 -Persistent
+```
+
+- Database, sessionsdata og testfirmaer ligger under %LOCALAPPDATA%\DamperIT-Checkout-Sandbox. Testprogrammerne lytter kun på 127.0.0.1. Hvert firma og produkt får en selvstændig database og en fast lokal port. En optaget port eller manglende database skal undersøges, før testen fortsættes. Slet ikke en eksisterende installation.
+- Hold testabonnementet aktivt gennem begge genstarter. Efter modtagelse af mailen skal serveren afsluttes med Ctrl+C. Afvent beskeden om kontrolleret testbackup. Start på samme måde igen. Aktivér begge produkter. Gem kun de lokale loginadresser uden invitationsparametre. Efter anden genstart skal begge login virke. Annullér derefter kun det nye testabonnement. Afprøv begge login igen, og kontrollér at de bliver afvist.
+- Hver forespørgsel til programmerne kræver et aktivt testabonnement hos Stripe. Ved manglende svar fra Stripe er testadgangen midlertidigt lukket. Det er en konservativ testregel. En eventuel betalingsfrist for rigtige kunder er endnu ikke besluttet.
+- En udløbet, ubrugt aktiveringsmail kan genudstedes fra linket til samme testindbakke. Et indløst link kan ikke genudstedes her. Efter fem leveringsfejl standser automatiske mailforsøg. Terminalen viser fejlen. Der er ingen ekstern alarmering.
+- En ren nedlukning laver en ny lokal sidemappe med tidsstempel og kontrollerer SQLite-integriteten. Den indeholder fortrolige testdata og skal blive på testmaskinen. Ved gendannelsestest standses alle testprocesser først. Bevar den eksisterende mappe, og brug en kopi af en kontrolleret backup som ny testmappe. Ingen automatisk oprydning. En maskinfejl kan ødelægge både original og kopi.
+
+Lokale testporte må aldrig viderestilles med Funnel. Denne variant er fortsat kun til test. Den har ingen kobling til kundernes eksisterende installationer.

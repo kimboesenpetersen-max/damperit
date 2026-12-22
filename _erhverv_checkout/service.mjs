@@ -15,12 +15,17 @@ const headers = {'cache-control':'no-store','content-type':'text/plain; charset=
 const reply = (res, code, message) => { res.writeHead(code, headers); res.end(message); };
 const body = async (req) => { const chunks=[]; let bytes=0; for await (const chunk of req) { bytes+=chunk.length; if(bytes>65536) return null; chunks.push(chunk); } return Buffer.concat(chunks); };
 
-export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, provisionProduct, deliverTestActivation, access, now, external=false, reconcileMs=0 }) {
+export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, provisionProduct, deliverTestActivation, access, now, persistent, external=false, reconcileMs=0 }) {
   const local = ['127.0.0.1','localhost','[::1]'];
   const publicUrl = new URL(origin);
   if (publicUrl.origin !== origin || (!local.includes(publicUrl.hostname) && publicUrl.protocol !== 'https:')) throw new Error('Ugyldig checkout-adresse');
   if (typeof webhookSecret !== 'string' || !webhookSecret.startsWith('whsec_') || !priceIds.apv || Object.values(priceIds).some(x => !/^price_[A-Za-z0-9_]+$/.test(x)) || new Set(Object.values(priceIds)).size !== Object.values(priceIds).length) throw new Error('Ugyldig Stripe-testopsætning');
 
+  if(persistent){
+    if(access || provision || provisionProduct || publicUrl.hostname!=='127.0.0.1' || filename!==persistent.filename || !deliverTestActivation)
+      throw Error('Separat lokal mappe og mail kræves');
+    provisionProduct=persistent.provisionProduct;
+  }
   const db = new DatabaseSync(filename);
   db.exec(`PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS orders (
@@ -32,7 +37,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
   // Replayable product jobs require a current entitlement. The disposable
   // Windows demo uses a restricted Checkout key and cannot outlive its process.
   const durable = Boolean(provisionProduct && filename!==':memory:');
-  if (durable && (!stripe.subscriptions?.retrieve || access || external || publicUrl.hostname!=='127.0.0.1')) {
+  if (durable && (!stripe.subscriptions?.retrieve || access || (external && !persistent) || publicUrl.hostname!=='127.0.0.1')) {
     db.close();
     throw Error('Varig test kræver lokal abonnementskontrol uden midlertidige firmaer');
   }
@@ -47,8 +52,16 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       sub.items.data?.length===1 && item?.quantity===1 && item.price?.id===priceIds[row.plan];
   }
   const authorize=durable ? entitled : undefined;
+  if(persistent){
+    persistent.setGuard(async id=>{
+      const row=lookup.get(id);
+      if(row?.state!=='test_ready'||!db.prepare('SELECT redeemed_at FROM test_activations WHERE order_id=?').get(id)?.redeemed_at)return false;
+      return entitled(id);
+    });
+    access=id=>persistent.access(id,lookup.get(id)?.plan);
+  }
   const activation=deliverTestActivation && jobs.enabled ?
-    createTestActivation({db, origin, deliver:deliverTestActivation, access, now, authorize}) : null;
+    createTestActivation({db, origin, deliver:deliverTestActivation, access, now, authorize,renewable:Boolean(persistent)}) : null;
 
   async function complete(id) {
     if (typeof id !== 'string' || !sessionId.test(id) || !db.prepare('SELECT 1 FROM orders WHERE stripe_session=?').get(id)) return;
@@ -56,6 +69,10 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
     const key = session.client_reference_id || '';
     if (typeof key!=='string' || !orderId.test(key)) return;
     const o = lookup.get(key);
+    if(persistent && o?.stripe_session===id && o.state==='pending' && session.id===id && session.livemode===false && session.status==='expired'){
+      db.prepare("UPDATE orders SET state='expired' WHERE id=? AND state='pending'").run(key);
+      return;
+    }
     if (!o || o.stripe_session !== id || !Object.hasOwn(amounts,o.plan) || !priceIds[o.plan]) return;
     if (provisionProduct && !testAddress.test(o.email)) return;
     const lines = session.line_items?.data || [], p = lines[0]?.price;
@@ -115,14 +132,14 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       return reply(res,404,'Ikke fundet.');
     } catch { return reply(res,503,'Testkøb midlertidigt utilgængeligt.'); }
   });
-  // Only disposable workspaces poll unpaid orders. Persistent test adapters
+  // Only self-contained sandboxes poll pending local orders. Other test adapters
   // recover previously verified work, never an arbitrary Checkout session.
   let timer, stopping=false, sweep;
   if(reconcileMs){
     const disposable=filename===':memory:';
     if(!activation || publicUrl.hostname!=='127.0.0.1' || !Number.isSafeInteger(reconcileMs) ||
        reconcileMs<1 || reconcileMs>2147483647 ||
-       (disposable ? !access : (access || external || !provisionProduct))) {
+       (disposable ? !access : (!persistent && (access || external || !provisionProduct)))) {
       db.close();
       throw Error('Automatisk kontrol kræver lokalt testmiljø');
     }
@@ -136,11 +153,11 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
         (p.order_id IS NOT NULL AND (
           o.state='paid' OR
           (o.state='test_ready' AND a.redeemed_at IS NULL AND
-            (a.order_id IS NULL OR q.retry_at<=?))
+            ((a.order_id IS NULL AND q.order_id IS NULL) OR (q.retry_at<=? AND (?=0 OR q.attempts<5))))
         ))
       )`);
     async function reconcile(){
-      for(const row of waiting.all(Number(disposable),(now || Date.now)())){
+      for(const row of waiting.all(Number(disposable||Boolean(persistent)),(now || Date.now)(),Number(Boolean(persistent)))){
         if(stopping) break;
         try { await complete(row.stripe_session); }
         catch { console.warn('Kontrol af testkøb mislykkedes. Prøver igen.'); }
@@ -150,6 +167,8 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
     function run(){sweep=reconcile()}
     server.once('listening',()=>{timer=setTimeout(run,reconcileMs).unref()});
   }
-  server.on('close',async()=>{stopping=true;clearTimeout(timer);await sweep;db.close()});
+  server.finished=new Promise(resolve=>{
+    server.on('close',async()=>{stopping=true;clearTimeout(timer);await sweep;db.close();resolve()});
+  });
   return server;
 }

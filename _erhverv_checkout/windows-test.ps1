@@ -1,3 +1,4 @@
+param([switch]$Persistent)
 # Start from PowerShell in a separate sandbox checkout. No admin rights needed.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -22,6 +23,10 @@ try {
   $env:STRIPE_PRICE_BOTH='price_1UpINmIZozTQMyIpGF7VyWpX'
   node --test
   if ($LASTEXITCODE -ne 0) { throw 'Lokale tests fejlede.' }
+  Remove-Item Env:DAMPERIT_TEST_ROOT -ErrorAction SilentlyContinue
+  if ($Persistent) {
+    $env:DAMPERIT_TEST_ROOT = Join-Path $env:LOCALAPPDATA 'DamperIT-Checkout-Sandbox'
+  }
   $env:TEST_MAIL_ENABLED='yes'
   $env:TEST_SMTP_HOST=Read-Host 'SMTP-server'
   $env:TEST_SMTP_PORT=Read-Host 'SMTP-port (465 eller 587)'

@@ -1,3 +1,6 @@
+import {persistentSandbox} from './persistent.mjs';
+import {coldCopy} from './snapshot.mjs';
+import {resolve} from 'node:path';
 import {createMailbox} from './mailbox.mjs';
 import {randomBytes} from 'node:crypto';
 import {localDelivery} from './local.mjs';
@@ -12,6 +15,9 @@ if(e.STRIPE_PRICE_BOTH) priceIds.both=e.STRIPE_PRICE_BOTH;
 const port=Number(e.PORT||3015);
 const stripe=new Stripe(e.STRIPE_SECRET_KEY);
 let adapter;
+const root=e.DAMPERIT_TEST_ROOT && resolve(e.DAMPERIT_TEST_ROOT);
+if(root && e.TEST_MAIL_ENABLED!=='yes')throw Error('Vælg testmail');
+
 const external=e.TEST_MAIL_ENABLED==='yes';
 if(e.LOCAL_SMTP_PORT||external){
   if(e.CHECKOUT_ORIGIN!=='http://127.0.0.1:'+port || e.CHECKOUT_DB!==':memory:') throw Error('Lokale testfirmaer kræver loopback og :memory:');
@@ -21,8 +27,24 @@ if(e.LOCAL_SMTP_PORT||external){
   }
   const mailbox=external?createMailbox(e):null;
   if(mailbox)try { await mailbox.transport.verify(); } catch { throw Error('SMTP-test fejlede. Kontrollér server, TLS-port og appkode.'); }
-  adapter=await localDelivery({mailbox,apvPath:e.APV_TEST_FIXTURE,timePath:e.TIDSREG_TEST_FIXTURE,port:Number(e.LOCAL_SMTP_PORT)});
+  if(root){
+    const persistent=persistentSandbox({root,apvPath:e.APV_TEST_FIXTURE,timePath:e.TIDSREG_TEST_FIXTURE});
+    adapter={persistent,deliverTestActivation:mailbox.send,async stop(){
+      await persistent.stop();
+      mailbox.transport.close();
+      coldCopy(root,root+'-backup-'+Date.now());
+      console.log('Lokal testbackup kontrolleret.');
+    }};
+  }else adapter=await localDelivery({mailbox,apvPath:e.APV_TEST_FIXTURE,timePath:e.TIDSREG_TEST_FIXTURE,port:Number(e.LOCAL_SMTP_PORT)});
 }
-const server=checkoutServer({stripe,filename:e.CHECKOUT_DB,origin:e.CHECKOUT_ORIGIN,priceIds,external,webhookSecret:e.STRIPE_WEBHOOK_SECRET || (adapter && "whsec_"+randomBytes(32).toString("hex")),...adapter,reconcileMs:adapter?15000:0});
+const server=checkoutServer({stripe,filename:adapter?.persistent?.filename||e.CHECKOUT_DB,origin:e.CHECKOUT_ORIGIN,priceIds,external,webhookSecret:e.STRIPE_WEBHOOK_SECRET || (adapter && "whsec_"+randomBytes(32).toString("hex")),...adapter,reconcileMs:adapter?15000:0});
+if(adapter?.persistent)await adapter.persistent.restore();
 server.listen(port,'127.0.0.1',()=>{if(adapter)console.log('Åbn '+e.CHECKOUT_ORIGIN+'/checkout på denne pc. Kun til test.');});
-for(const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close(()=>adapter?.stop()));
+let stopping=false;
+for(const signal of ['SIGINT','SIGTERM']) process.once(signal,async()=>{
+  if(stopping)return;
+  stopping=true;
+  server.close();
+  await server.finished;
+  await adapter?.stop();
+});
