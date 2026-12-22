@@ -18,6 +18,6 @@ if(e.LOCAL_SMTP_PORT){
   }
   adapter=await localDelivery({apvPath:e.APV_TEST_FIXTURE,timePath:e.TIDSREG_TEST_FIXTURE,port:Number(e.LOCAL_SMTP_PORT)});
 }
-const server=checkoutServer({stripe,filename:e.CHECKOUT_DB,origin:e.CHECKOUT_ORIGIN,priceIds,webhookSecret:e.STRIPE_WEBHOOK_SECRET,...adapter});
+const server=checkoutServer({stripe,filename:e.CHECKOUT_DB,origin:e.CHECKOUT_ORIGIN,priceIds,webhookSecret:e.STRIPE_WEBHOOK_SECRET,...adapter,reconcileMs:adapter?15000:0});
 server.listen(port,'127.0.0.1');
 for(const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close(()=>adapter?.stop()));

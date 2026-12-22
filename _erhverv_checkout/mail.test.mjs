@@ -26,13 +26,13 @@ test('Tre planer gennem lokal SMTP, engangslink, firmaadgang og login', {skip:!a
   const stripe={webhooks:sdk.webhooks,checkout:{sessions:{
     create:async p=>{
       const id='cs_test_'+sessions.size,price=p.line_items[0].price;
-      const s={id,url:'https://checkout.stripe.com/c/pay/'+id,livemode:false,mode:p.mode,client_reference_id:p.client_reference_id,
+      const s={id,url:'https://checkout.stripe.com/c/pay/'+id,livemode:false,mode:p.mode,currency:"dkk",amount_total:price==="price_b"?30000:20000,client_reference_id:p.client_reference_id,
         customer_details:{email:p.customer_email},status:'complete',payment_status:'paid',
         line_items:{data:[{quantity:1,price:{id:price,unit_amount:price==='price_b'?30000:20000,currency:'dkk',recurring:{interval:'month',interval_count:1}}}]}};
       sessions.set(id,s);return s;
     },retrieve:async id=>sessions.get(id)
   }}};
-  const server=checkoutServer({stripe,priceIds,webhookSecret:secret,filename:':memory:',origin:'http://127.0.0.1',...adapter});
+  const server=checkoutServer({stripe,priceIds,webhookSecret:secret,filename:':memory:',origin:'http://127.0.0.1',...adapter,reconcileMs:40});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(()=>server.close());
   const base='http://127.0.0.1:'+server.address().port;
@@ -48,6 +48,11 @@ test('Tre planer gennem lokal SMTP, engangslink, firmaadgang og login', {skip:!a
     const payload=JSON.stringify({type:'checkout.session.completed',livemode:false,data:{object:{id}}});
     const sig=sdk.webhooks.generateTestHeaderString({payload,secret});
     const hook=()=>fetch(base+'/stripe/webhook',{method:'POST',headers:{'stripe-signature':sig},body:payload});
+    if(plan==='both'){
+      // No webhook or return visit. The isolated server must pick up the paid session.
+      for(let i=0;i<100 && inbox.length<3;i++) await new Promise(resolve=>setTimeout(resolve,30));
+      assert.equal(inbox.length,3);
+    }
     for(let i=0;i<2;i++)assert.equal((await hook()).status,200);
     assert.equal(inbox.length,sessions.size);
     const msg=inbox.at(-1);

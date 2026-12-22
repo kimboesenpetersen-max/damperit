@@ -14,7 +14,7 @@ const headers = {'cache-control':'no-store','content-type':'text/plain; charset=
 const reply = (res, code, message) => { res.writeHead(code, headers); res.end(message); };
 const body = async (req) => { const chunks=[]; let bytes=0; for await (const chunk of req) { bytes+=chunk.length; if(bytes>65536) return null; chunks.push(chunk); } return Buffer.concat(chunks); };
 
-export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, access, now }) {
+export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, access, now, reconcileMs=0 }) {
   const local = ['127.0.0.1','localhost','[::1]'];
   const publicUrl = new URL(origin);
   if (publicUrl.origin !== origin || (!local.includes(publicUrl.hostname) && publicUrl.protocol !== 'https:')) throw new Error('Ugyldig checkout-adresse');
@@ -30,9 +30,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
   const pending = new Map();
   const activation=deliverTestActivation && provision ? createTestActivation({db, origin, deliver:deliverTestActivation, access, now}) : null;
 
-  async function complete(event) {
-    if (event.livemode !== false) return;
-    const id = event.data?.object?.id;
+  async function complete(id) {
     if (!sessionId.test(id || '')) return;
     const session = await stripe.checkout.sessions.retrieve(id, {expand: ['line_items']});
     const key = session.client_reference_id || '';
@@ -40,7 +38,8 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
     const o = lookup.get(key);
     if (!o || o.stripe_session !== id) return;
     const lines = session.line_items?.data || [], p = lines[0]?.price;
-    if (session.livemode !== false || session.mode !== 'subscription' || session.status !== 'complete' || session.payment_status !== 'paid' ||
+    if (session.id!==id || (access && (session.currency!=='dkk' || session.amount_total!==amounts[o.plan])) ||
+        session.livemode !== false || session.mode !== 'subscription' || session.status !== 'complete' || session.payment_status !== 'paid' ||
         lines.length !== 1 || session.line_items.has_more || lines[0].quantity !== 1 ||
         p?.id !== priceIds[o.plan] || p?.unit_amount !== amounts[o.plan] || p?.currency !== 'dkk' ||
         p?.recurring?.interval !== 'month' || p?.recurring?.interval_count !== 1 ||
@@ -90,7 +89,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
         const raw=await body(req); if(!raw) return reply(res,413,'For stor.');
         let event; try { event=stripe.webhooks.constructEvent(raw,req.headers['stripe-signature'],webhookSecret); }
         catch {return reply(res,400,'Ugyldig signatur.');}
-        if(tracked.has(event.type)) await complete(event);
+        if(event.livemode===false && tracked.has(event.type)) await complete(event.data?.object?.id);
         return reply(res,200,'OK');
       }
       if(activation && url.pathname==='/test/aktiver') return await activation.handle(req,res,url,body);
@@ -105,6 +104,27 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       return reply(res,404,'Ikke fundet.');
     } catch { return reply(res,503,'Testkøb midlertidigt utilgængeligt.'); }
   });
-  server.on('close',()=>db.close());
+  // Only for the disposable sandbox. No browser return or public endpoint is needed.
+  let timer, stopping=false, sweep;
+  if(reconcileMs){
+    if(!access || !activation || filename!==':memory:' || publicUrl.hostname!=='127.0.0.1') {
+      db.close();
+      throw Error('Automatisk kontrol kræver lokalt testmiljø');
+    }
+    const waiting=db.prepare(`SELECT stripe_session FROM orders WHERE stripe_session IS NOT NULL AND
+      (state IN ('pending','paid') OR (state='test_ready' AND NOT EXISTS
+      (SELECT 1 FROM test_activations a WHERE a.order_id=orders.id)))`);
+    async function reconcile(){
+      for(const row of waiting.all()){
+        if(stopping) break;
+        try { await complete(row.stripe_session); }
+        catch { console.warn('Kontrol af testkøb mislykkedes. Prøver igen.'); }
+      }
+      if(!stopping) timer=setTimeout(run,reconcileMs).unref();
+    }
+    function run(){sweep=reconcile()}
+    server.once('listening',()=>{timer=setTimeout(run,reconcileMs).unref()});
+  }
+  server.on('close',async()=>{stopping=true;clearTimeout(timer);await sweep;db.close()});
   return server;
 }
