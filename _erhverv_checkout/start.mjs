@@ -35,9 +35,12 @@ if(e.LOCAL_SMTP_PORT||external){
     await stripe.subscriptions.list({limit:1}).catch(()=>{
       throw Error('Kontrollér læseadgang til Subscriptions i sandkassen.');
     });
+    await stripe.invoices.list({limit:1}).catch(()=>{
+      throw Error('Kontrollér læseadgang til Invoices i sandkassen.');
+    });
     const phone=phoneMode(e);
     const persistent=persistentSandbox({root,phone,apvPath:e.APV_TEST_FIXTURE,timePath:e.TIDSREG_TEST_FIXTURE});
-    adapter={persistent,phone,report:alerts(mailbox.transport,e.TEST_SMTP_USER),deliverTestActivation:mailbox.send,async stop(){
+    adapter={persistent,phone,report:alerts(mailbox.transport,e.TEST_SMTP_USER,Date.now,persistent.filename),deliverTestActivation:mailbox.send,async stop(){
       await persistent.stop();
       mailbox.transport.close();
       coldCopy(root,root+'-backup-'+Date.now());
@@ -48,7 +51,12 @@ if(e.LOCAL_SMTP_PORT||external){
 const server=checkoutServer({stripe,filename:adapter?.persistent?.filename||e.CHECKOUT_DB,origin:e.CHECKOUT_ORIGIN,priceIds,external,webhookSecret:e.STRIPE_WEBHOOK_SECRET || (adapter && "whsec_"+randomBytes(32).toString("hex")),...adapter,reconcileMs:adapter?15000:0});
 if(adapter?.persistent){
   await adapter.persistent.restore();
-  if(server.mobile)server.mobile.listen(13015,adapter.phone.ip);
+  if(server.mobile){
+    await new Promise((ok,fail)=>{
+      server.mobile.once('error',()=>fail(Error('Privat aktiveringsport er ikke tilgængelig')));
+      server.mobile.listen(13015,adapter.phone.ip,ok);
+    });
+  }
   stopBackup=dailyBackup(root,adapter.report,e);
 }
 server.listen(port,'127.0.0.1',()=>{if(adapter)console.log('Åbn '+e.CHECKOUT_ORIGIN+'/checkout på denne pc. Kun til test.');});

@@ -60,7 +60,7 @@ try {
       if ($copies.Count -ne 1) { throw 'Mangler entydig ny testbackup.' }
       if ($phase -eq 3) {
         $source = $copies[0].FullName
-        $restored = Join-Path $copies[0].Parent.FullName ('DamperIT-Checkout-Sandbox-restored-'+[guid]::NewGuid().ToString('N'))
+        $restored = Join-Path $copies[0].Parent.FullName ((Split-Path -Leaf $folder)+'-restored-'+[guid]::NewGuid().ToString('N'))
         & $node --input-type=module -e "import {coldCopy} from './snapshot.mjs';coldCopy(process.argv[1],process.argv[2])" $source $restored
         if ($LASTEXITCODE -ne 0) { throw 'Gendannelsen fejlede.' }
         $env:DAMPERIT_TEST_ROOT = $restored

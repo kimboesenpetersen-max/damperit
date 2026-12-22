@@ -32,10 +32,11 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   }
   async function stop(){
     if(server?.listening)await new Promise(resolve=>server.close(resolve));
+    await server?.finished;
     await persistent?.stop();persistent=null;
   }
   t.after(async()=>{await stop();await rm(parent,{recursive:true,force:true})});
-  const post=(url,fields)=>fetch(url,{method:'POST',redirect:'manual',body:new URLSearchParams(fields)});
+  const post=(url,fields)=>fetch(url,{method:'POST',headers:{connection:'close'},redirect:'manual',body:new URLSearchParams(fields)});
   await start();
   assert.equal((await post(base+'/checkout',{plan:'both',email,company:'Testfirma'})).status,303);
   for(let i=0;i<100&&!mail.length;i++)await new Promise(resolve=>setTimeout(resolve,30));
@@ -53,6 +54,15 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   const link=new URL(mail[1].link);
   const claim=()=>post(base+link.pathname,link.searchParams);
   sub.status='paused';assert.equal((await claim()).status,403);
+  sub.status='past_due';
+  sub.collection_method='charge_automatically';
+  stripe.invoices={list:async()=>({has_more:false,data:[{
+    subscription:sub.id,customer:sub.customer,livemode:false,status:'open',billing_reason:'subscription_cycle',
+    attempted:true,amount_remaining:30000,collection_method:sub.collection_method,
+    status_transitions:{finalized_at:Math.floor(tick/1000)}
+  }]})};
+  assert.equal((await claim()).status,403);
+  delete stripe.invoices;
   sub.status='active';
   const claims=await Promise.all([claim(),claim()]);
   assert.deepEqual(claims.map(r=>r.status).sort(),[200,410]);
@@ -60,7 +70,7 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   const [a,b]=[...page.matchAll(/href="([^"]+)"/g)].map(m=>new URL(m[1]));
   const code=page.match(/<code>([A-Za-z0-9_-]{32})<\/code>/)[1],password='only-test-12345';
   assert.equal((await post(a.origin+'/auth/foerste-admin',{name:'Admin',code,password,password2:password})).status,303);
-  const send=path=>fetch(b.origin+path,{method:'POST',headers:{'X-TR':'admin','Content-Type':'application/json'},body:JSON.stringify({login:email,secret:password})});
+  const send=path=>fetch(b.origin+path,{method:'POST',headers:{connection:'close','X-TR':'admin','Content-Type':'application/json'},body:JSON.stringify({login:email,secret:password})});
   assert.equal((await send('/api/invitation/'+b.searchParams.get('invitation'))).status,200);
   await stop();
   for(const name of ['orders.sqlite','products.sqlite']){
@@ -110,6 +120,7 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   assert.equal((await send('/api/login')).status,200);
   invoicesPage.data.push({...invoice,status_transitions:{finalized_at:finalized-60}});
   assert.equal((await login()).status,403);
+  assert.equal((await send('/api/login')).status,403);
   invoicesPage.data.pop();
   tick++;
   assert.equal((await login()).status,403);
@@ -119,7 +130,17 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   assert.equal((await login()).status,403);
   assert.equal((await send('/api/login')).status,403);
   sub.pause_collection=null;
+  invoicesPage.data=[]; // renewal has been paid
   assert.equal((await login()).status,303);
   assert.equal((await send('/api/login')).status,200);
+  sub.status='canceled';
+  await stop();
+  const canceledCopy=join(parent,'canceled-backup');
+  coldCopy(root,canceledCopy);
+  root=join(parent,'recovered-canceled');
+  coldCopy(canceledCopy,root);
+  await start();
+  assert.equal((await login()).status,403);
+  assert.equal((await send('/api/login')).status,403);
   assert.equal(mail.length,2);
 });

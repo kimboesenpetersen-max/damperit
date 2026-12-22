@@ -42,6 +42,7 @@ test('Windows: flere Node-stier, fire starter og separat gendannelse', {
   await writeFile(join(work,'run.ps1'),`
     $ErrorActionPreference='Stop'
     $env:LOCALAPPDATA=(Get-Item -LiteralPath ../..).FullName.ToLowerInvariant()
+    $env:TEST_PHONE_ENABLED='yes'
     function Read-Host([string]$Prompt,[switch]$AsSecureString) {
       if ($AsSecureString) { return ConvertTo-SecureString 'rk_test_offline' -AsPlainText -Force }
       return 'offline'
@@ -60,5 +61,6 @@ test('Windows: flere Node-stier, fire starter og separat gendannelse', {
   assert.equal(await readFile(join(work,'starts.txt'),'utf8'),'1234');
   const files=await readdir(dir);
   assert.equal(files.filter(f=>f.includes('-backup-')).length,4);
+  assert.equal(files.filter(f=>f.startsWith('DamperIT-Checkout-Sandbox')).length,0);
   assert.equal(files.filter(f=>f.includes('-restored-')&&!f.includes('-backup-')).length,1);
 });

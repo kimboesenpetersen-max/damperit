@@ -28,7 +28,7 @@ export function phoneMode(e){
   const x=new X509Certificate(cert);
   if(!x.checkHost(e.TEST_TAIL_HOST)||Date.parse(x.validTo)<=Date.now()||Date.parse(x.validFrom)>Date.now())throw Error('Kontrollér testcertifikatet');
   return {ip:e.TEST_TAIL_IP,origin,server(handler){
-    return createServer({cert,key,minVersion:'TLSv1.2'},(req,res)=>{
+    const server=createServer({cert,key,minVersion:'TLSv1.2'},(req,res)=>{
       const port=req.socket.localPort;
       if(!allowPhone(req,e,port)){res.writeHead(403);res.end();return}
       // Ports on the same host share browser cookies. Keep test sessions separate.
@@ -42,5 +42,10 @@ export function phoneMode(e){
       };
       return handler(req,res);
     });
+    // Reject other peers before TLS negotiation, including idle connections.
+    server.prependListener('connection',socket=>{
+      if(socket.remoteAddress!==e.TEST_PHONE_IP || socket.localAddress!==e.TEST_TAIL_IP)socket.destroy();
+    });
+    return server;
   }};
 }

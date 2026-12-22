@@ -11,6 +11,7 @@ function verify(root){
       if(entry.isDirectory()){visit(file);continue}
       if(!entry.isFile()||(entry.name.endsWith('-wal')&&lstatSync(file).size>0)||entry.name.endsWith('-journal'))throw Error('Stop testserveren før backup');
       if(!/\.(sqlite|db)$/.test(entry.name))continue;
+      if(!lstatSync(file).size)throw Error('Tom testdatabase');
       const db=new DatabaseSync(file,{readOnly:true});
       try{
         if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Fejl i testdatabase');
