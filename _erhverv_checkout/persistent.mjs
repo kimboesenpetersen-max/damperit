@@ -12,13 +12,14 @@ const require=createRequire(import.meta.url);
 const local='127.0.0.1';
 const deny=(res,status)=>{res.writeHead(status,{'cache-control':'no-store','content-type':'text/plain; charset=utf-8','x-content-type-options':'nosniff'});res.end('Testadgang er ikke tilgængelig.');};
 const close=server=>new Promise(resolve=>server.close(resolve));
-async function listen(server,port=0){
-  server.listen(port,local);
+async function listen(server,port=0,phone){
+  server.listen(port,phone?.ip||local);
   await once(server,'listening');
+  if(phone)return new URL(phone.origin).protocol+'//'+new URL(phone.origin).hostname+':'+server.address().port;
   return 'http://'+local+':'+server.address().port;
 }
 
-export function persistentSandbox({root,apvPath,timePath}){
+export function persistentSandbox({root,apvPath,timePath,phone}){
   const dir=resolve(root);
   mkdirSync(dir,{recursive:true,mode:0o700});
   const marker=join(dir,'.sandbox');
@@ -32,6 +33,9 @@ export function persistentSandbox({root,apvPath,timePath}){
       if(!existsSync(file)||!lstatSync(file).isFile()||!lstatSync(file).size)throw Error('Testdatabase mangler. Gendan backup.');
     }
   }
+  const modeFile=join(dir,'.phone-test');
+  if(phone&&!existsSync(modeFile)&&!existsSync(join(dir,'products.sqlite')))writeFileSync(modeFile,phone.origin,{flag:'wx'});
+  if(Boolean(phone)!==existsSync(modeFile)||(phone&&readFileSync(modeFile,'utf8')!==phone.origin))throw Error('Brug separat mappe til mobiltest');
   const apvBase=resolve(dirname(apvPath),'../server');
   const {createApp}=require(join(apvBase,'app'));
   const {loadConfig}=require(join(apvBase,'config'));
@@ -91,8 +95,8 @@ export function persistentSandbox({root,apvPath,timePath}){
         const firms=list();
         if(firms.length!==1||firms[0].name!==company||!app.db.prepare("SELECT 1 FROM users WHERE firm_id=? AND role='admin' AND login=?").get(firms[0].id,email))throw Error('Forkert TidsReg-firma');
       }
-      server=createServer(async(req,res)=>{
-        if(req.headers.host!==base?.slice(7)||req.headers['x-forwarded-for']||req.headers.forwarded||
+      server=(phone?.server||createServer)(async(req,res)=>{
+        if(req.headers.host!==(base&&new URL(base).host)||req.headers['x-forwarded-for']||req.headers.forwarded||
           (req.headers.origin&&req.headers.origin!==base))return deny(res,403);
         if(/^\/(api\/)?drift/i.test(req.url))return deny(res,404);
         try{
@@ -101,7 +105,7 @@ export function persistentSandbox({root,apvPath,timePath}){
           await handler(req,res);
         }catch{if(!res.headersSent)deny(res,503);else res.destroy()}
       });
-      base=await listen(server,port||0);
+      base=await listen(server,port||0,phone);
       cfg.port=server.address().port;cfg.adresse=cfg.baseUrl=base;
       if(!port)db.prepare('UPDATE tenants SET port=? WHERE id=? AND product=?').run(cfg.port,id,product);
       running.set(key,{base,db:app.db,stop:async()=>{await close(server);stopApp()}});

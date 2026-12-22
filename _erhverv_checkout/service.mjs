@@ -1,3 +1,4 @@
+import {renewalGrace} from './renewal.mjs';
 import { fulfillment } from './fulfillment.mjs';
 import {checkoutForm} from './form.mjs';
 import {testAddress} from './local.mjs';
@@ -15,12 +16,13 @@ const headers = {'cache-control':'no-store','content-type':'text/plain; charset=
 const reply = (res, code, message) => { res.writeHead(code, headers); res.end(message); };
 const body = async (req) => { const chunks=[]; let bytes=0; for await (const chunk of req) { bytes+=chunk.length; if(bytes>65536) return null; chunks.push(chunk); } return Buffer.concat(chunks); };
 
-export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, provisionProduct, deliverTestActivation, access, now, persistent, external=false, reconcileMs=0 }) {
+export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, provisionProduct, deliverTestActivation, access, now, persistent, external=false, phone, report=()=>{}, reconcileMs=0 }) {
   const local = ['127.0.0.1','localhost','[::1]'];
   const publicUrl = new URL(origin);
   if (publicUrl.origin !== origin || (!local.includes(publicUrl.hostname) && publicUrl.protocol !== 'https:')) throw new Error('Ugyldig checkout-adresse');
   if (typeof webhookSecret !== 'string' || !webhookSecret.startsWith('whsec_') || !priceIds.apv || Object.values(priceIds).some(x => !/^price_[A-Za-z0-9_]+$/.test(x)) || new Set(Object.values(priceIds)).size !== Object.values(priceIds).length) throw new Error('Ugyldig Stripe-testopsætning');
 
+  if(phone&&(!persistent||!external))throw Error("Mobiltest kræver egen sandkasse");
   if(persistent){
     if(access || provision || provisionProduct || publicUrl.hostname!=='127.0.0.1' || filename!==persistent.filename || !deliverTestActivation)
       throw Error('Separat lokal mappe og mail kræves');
@@ -41,27 +43,28 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
     db.close();
     throw Error('Varig test kræver lokal abonnementskontrol uden midlertidige firmaer');
   }
-  async function entitled(orderId) {
+  async function entitled(orderId,existing=false) {
     const row=db.prepare(`SELECT subscription_id,customer_id,plan FROM checkout_payments
       JOIN orders ON orders.id=checkout_payments.order_id WHERE order_id=?`).get(orderId);
     if (!row) return false;
     const sub=await stripe.subscriptions.retrieve(row.subscription_id);
     const item=sub?.items?.data?.[0];
     return sub?.livemode===false && sub.id===row.subscription_id && sub.customer===row.customer_id &&
-      sub.status==='active' && !sub.pause_collection && sub.items?.has_more===false &&
-      sub.items.data?.length===1 && item?.quantity===1 && item.price?.id===priceIds[row.plan];
+      !sub.pause_collection && sub.items?.has_more===false &&
+      sub.items.data?.length===1 && item?.quantity===1 && item.price?.id===priceIds[row.plan] &&
+      (sub.status==='active'||(existing && await renewalGrace(stripe,sub,(now||Date.now)())));
   }
   const authorize=durable ? entitled : undefined;
   if(persistent){
     persistent.setGuard(async id=>{
       const row=lookup.get(id);
       if(row?.state!=='test_ready'||!db.prepare('SELECT redeemed_at FROM test_activations WHERE order_id=?').get(id)?.redeemed_at)return false;
-      return entitled(id);
+      try{return await entitled(id,true)}catch{report('stripe');return false}
     });
     access=id=>persistent.access(id,lookup.get(id)?.plan);
   }
   const activation=deliverTestActivation && jobs.enabled ?
-    createTestActivation({db, origin, deliver:deliverTestActivation, access, now, authorize,renewable:Boolean(persistent)}) : null;
+    createTestActivation({db, origin:phone?.origin||origin, deliver:deliverTestActivation, access, now, authorize,report,renewable:Boolean(persistent)}) : null;
 
   async function complete(id) {
     if (typeof id !== 'string' || !sessionId.test(id) || !db.prepare('SELECT 1 FROM orders WHERE stripe_session=?').get(id)) return;
@@ -120,7 +123,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
         if(event.livemode===false && tracked.has(event.type)) await complete(event.data?.object?.id);
         return reply(res,200,'OK');
       }
-      if(activation && url.pathname==='/test/aktiver') return await activation.handle(req,res,url,body);
+      if(!phone && activation && url.pathname==='/test/aktiver') return await activation.handle(req,res,url,body);
       if(req.method==='GET' && url.pathname==='/checkout/retur'){
         const id=url.searchParams.get('session_id') || '';
         const o=sessionId.test(id) && db.prepare('SELECT state FROM orders WHERE stripe_session=?').get(id);
@@ -130,8 +133,17 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       }
       if(req.method==='GET' && url.pathname==='/checkout/afbrudt') return reply(res,200,'Købet blev afbrudt. Der blev ikke udstedt adgang.');
       return reply(res,404,'Ikke fundet.');
-    } catch { return reply(res,503,'Testkøb midlertidigt utilgængeligt.'); }
+    } catch { report('checkout');return reply(res,503,'Testkøb midlertidigt utilgængeligt.'); }
   });
+  if(phone){
+    server.mobile=phone.server(async(req,res)=>{
+      try{
+        const url=new URL(req.url,phone.origin);
+        if(url.pathname!=='/test/aktiver'||url.origin!==phone.origin)return reply(res,404,'Ikke fundet.');
+        await activation.handle(req,res,url,body);
+      }catch{report('checkout');if(!res.headersSent)reply(res,503,'Prøv igen.');else res.destroy()}
+    });
+  }
   // Only self-contained sandboxes poll pending local orders. Other test adapters
   // recover previously verified work, never an arbitrary Checkout session.
   let timer, stopping=false, sweep;
@@ -160,11 +172,14 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       for(const row of waiting.all(Number(disposable||Boolean(persistent)),(now || Date.now)(),Number(Boolean(persistent)))){
         if(stopping) break;
         try { await complete(row.stripe_session); }
-        catch { console.warn('Kontrol af testkøb mislykkedes. Prøver igen.'); }
+        catch { report('checkout');console.warn('Kontrol af testkøb mislykkedes. Prøver igen.'); }
       }
       if(!stopping) timer=setTimeout(run,reconcileMs).unref();
     }
-    function run(){sweep=reconcile()}
+    function run(){sweep=reconcile().catch(()=>{
+      report('checkout');
+      if(!stopping)timer=setTimeout(run,reconcileMs).unref();
+    })}
     server.once('listening',()=>{timer=setTimeout(run,reconcileMs).unref()});
   }
   server.finished=new Promise(resolve=>{

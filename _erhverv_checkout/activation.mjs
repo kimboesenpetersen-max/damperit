@@ -13,7 +13,7 @@ const respond = (res, status, message, html=false, form=false) => {
   res.end(message);
 };
 
-export function createTestActivation({db, origin, deliver, access, authorize, renewable=false, now=Date.now}) {
+export function createTestActivation({db, origin, deliver, access, authorize, renewable=false, report=()=>{}, now=Date.now}) {
   if(typeof deliver!=='function') throw new TypeError('Test delivery callback required');
   db.exec(`CREATE TABLE IF NOT EXISTS test_activations(
     order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders(id), token_hash TEXT UNIQUE NOT NULL,
@@ -66,7 +66,10 @@ export function createTestActivation({db, origin, deliver, access, authorize, re
           const attempts=queued.get(orderId)?.attempts||1;
           const retry=renewable?now()+15000*(2**Math.min(attempts,5)):0;
           db.prepare('UPDATE activation_outbox SET retry_at=? WHERE order_id=?').run(retry,orderId);
-          if(renewable && attempts>=5)console.error('Testmail stoppet efter fem forsøg. Tjek SMTP og testordrekøen.');
+          if(renewable && attempts>=5){
+            report('mail');
+            console.error('Testmail stoppet efter fem forsøg. Tjek SMTP og testordrekøen.');
+          }
         }
         throw error;
       }

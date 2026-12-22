@@ -33,7 +33,7 @@ try {
   Remove-Item Env:DAMPERIT_TEST_ROOT -ErrorAction SilentlyContinue
   if ($Persistent) {
     $parentDir = (Get-Item -LiteralPath $env:LOCALAPPDATA -Force).FullName
-    $env:DAMPERIT_TEST_ROOT = Join-Path $parentDir 'DamperIT-Checkout-Sandbox'
+    $env:DAMPERIT_TEST_ROOT = Join-Path $parentDir $(if ($env:TEST_PHONE_ENABLED -eq 'yes') { 'DamperIT-Phone-Sandbox' } else { 'DamperIT-Checkout-Sandbox' })
   }
   if ($RestartTest -and (Test-Path -LiteralPath $env:DAMPERIT_TEST_ROOT)) {
     throw 'Genstartsproeven kraever en ny sandkasse. Bevar den eksisterende mappe.'

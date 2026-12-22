@@ -1,4 +1,4 @@
-import {coldCopy} from './snapshot.mjs';
+import {onlineCopy,coldCopy} from './snapshot.mjs';
 import {test} from 'node:test';
 import {mkdtemp,rm,rename,stat} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -91,6 +91,29 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
       assert.equal(await denied.text(),'Testadgang er ikke tilgængelig.');
     }
   }
+  const liveCopy=join(parent,'online');
+  await onlineCopy(root,liveCopy);
+  coldCopy(liveCopy,join(parent,'verified'));
+  const finalized=Math.floor(tick/1000);
+  sub.status='past_due';
+  sub.collection_method='charge_automatically';
+  const invoice={livemode:false,customer:sub.customer,parent:{subscription_details:{subscription:sub.id}},
+    status:'open',collection_method:sub.collection_method,billing_reason:'subscription_cycle',attempted:true,
+    amount_remaining:30000,status_transitions:{finalized_at:finalized}};
+  const invoicesPage={has_more:false,data:[invoice]};
+  stripe.invoices={list:async query=>{
+    assert.deepEqual(query,{subscription:sub.id,customer:sub.customer,status:'open',limit:100});
+    return invoicesPage;
+  }};
+  tick=finalized*1000+7*86400000-1;
+  assert.equal((await login()).status,303);
+  assert.equal((await send('/api/login')).status,200);
+  invoicesPage.data.push({...invoice,status_transitions:{finalized_at:finalized-60}});
+  assert.equal((await login()).status,403);
+  invoicesPage.data.pop();
+  tick++;
+  assert.equal((await login()).status,403);
+  assert.equal((await send('/api/login')).status,403);
   sub.status='active';
   sub.pause_collection={behavior:'void'};
   assert.equal((await login()).status,403);

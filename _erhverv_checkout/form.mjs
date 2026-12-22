@@ -6,6 +6,6 @@ export function checkoutForm(prices,external=false){
 <form method="post" action="/checkout"><strong>DamperIT · Kun test</strong><h1>Vælg abonnement</h1>${options}
 <label>Firmanavn<input name="company" required minlength="2" maxlength="80" placeholder="Testfirma"></label>
 <label>Mail til aktivering<input type="email" name="email" required maxlength="100" placeholder="test@example.test" pattern="[A-Za-z0-9_.+\\-]+@example\\.test"></label>
-<p>Brug kun opdigtede oplysninger og en adresse på @example.test. ${external?'Aktiveringslinket sendes kun til den faste testindbakke. Åbn det på denne pc.':'Aktiveringslinket går til den lokale testindbakke.'} Der trækkes ingen penge.</p>
+<p>Brug kun opdigtede oplysninger og en adresse på @example.test. ${external?'Aktiveringslinket sendes kun til den faste testindbakke. Følg vejledningen i mailen.':'Aktiveringslinket går til den lokale testindbakke.'} Der trækkes ingen penge.</p>
 <button>Fortsæt til Stripe-test →</button></form></html>`;
 }
