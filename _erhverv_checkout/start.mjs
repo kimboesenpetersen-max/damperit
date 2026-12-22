@@ -28,6 +28,10 @@ if(e.LOCAL_SMTP_PORT||external){
   const mailbox=external?createMailbox(e):null;
   if(mailbox)try { await mailbox.transport.verify(); } catch { throw Error('SMTP-test fejlede. Kontrollér server, TLS-port og appkode.'); }
   if(root){
+    // Check read permission before accepting an order. Do not log account data.
+    await stripe.subscriptions.list({limit:1}).catch(()=>{
+      throw Error('Kontrollér læseadgang til Subscriptions i sandkassen.');
+    });
     const persistent=persistentSandbox({root,apvPath:e.APV_TEST_FIXTURE,timePath:e.TIDSREG_TEST_FIXTURE});
     adapter={persistent,deliverTestActivation:mailbox.send,async stop(){
       await persistent.stop();

@@ -1,6 +1,6 @@
 import {coldCopy} from './snapshot.mjs';
 import {test} from 'node:test';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,rename,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {once} from 'node:events';
@@ -63,6 +63,13 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   const send=path=>fetch(b.origin+path,{method:'POST',headers:{'X-TR':'admin','Content-Type':'application/json'},body:JSON.stringify({login:email,secret:password})});
   assert.equal((await send('/api/invitation/'+b.searchParams.get('invitation'))).status,200);
   await stop();
+  for(const name of ['orders.sqlite','products.sqlite']){
+    const file=join(root,name);
+    await rename(file,file+'.held');
+    assert.throws(()=>persistentSandbox({root,apvPath,timePath}),/Testdatabase mangler/);
+    await assert.rejects(stat(file),{code:'ENOENT'});
+    await rename(file+'.held',file);
+  }
   const backup=join(parent,'backup');
   coldCopy(root,backup);
   assert.throws(()=>coldCopy(root,backup));
@@ -70,6 +77,9 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   coldCopy(backup,root);
   await start();
   assert.equal((await claim()).status,410);
+  const reused=await post(a.origin+'/auth/foerste-admin',{name:'Admin',code,password,password2:password});
+  assert.equal(reused.headers.get('location'),'/auth/login');
+  assert.equal(reused.headers.has('set-cookie'),false);
   const login=()=>post(a.href,{login:email,password});
   assert.equal((await login()).status,303);
   assert.equal((await send('/api/login')).status,200);

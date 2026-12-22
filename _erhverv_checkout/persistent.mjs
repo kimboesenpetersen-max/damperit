@@ -22,8 +22,16 @@ export function persistentSandbox({root,apvPath,timePath}){
   const dir=resolve(root);
   mkdirSync(dir,{recursive:true,mode:0o700});
   const marker=join(dir,'.sandbox');
-  if(!readdirSync(dir).length)writeFileSync(marker,'DamperIT-local-test-v1',{flag:'wx'});
-  if(lstatSync(dir).isSymbolicLink()||readFileSync(marker,'utf8')!=='DamperIT-local-test-v1')throw Error('Kræver egen testmappe');
+  if(lstatSync(dir).isSymbolicLink())throw Error('Kræver egen testmappe');
+  if(!readdirSync(dir).length){
+    writeFileSync(marker,'DamperIT-local-test-v1',{flag:'wx'});
+  }else{
+    if(!lstatSync(marker).isFile()||readFileSync(marker,'utf8')!=='DamperIT-local-test-v1')throw Error('Kræver egen testmappe');
+    for(const name of ['products.sqlite','orders.sqlite']){
+      const file=join(dir,name);
+      if(!existsSync(file)||!lstatSync(file).isFile()||!lstatSync(file).size)throw Error('Testdatabase mangler. Gendan backup.');
+    }
+  }
   const apvBase=resolve(dirname(apvPath),'../server');
   const {createApp}=require(join(apvBase,'app'));
   const {loadConfig}=require(join(apvBase,'config'));
@@ -41,7 +49,7 @@ export function persistentSandbox({root,apvPath,timePath}){
     const key=id+':'+product;
     const dataDir=join(dir,key.replace(':','-'));
     const file=join(dataDir,product==='apv'?'apv.sqlite':'tidsreg.db');
-    if(port&&!existsSync(file))throw Error('Testdatabase mangler. Gendan backup.');
+    if((port&&!existsSync(file))||(existsSync(file)&&(!lstatSync(file).isFile()||!lstatSync(file).size)))throw Error('Testdatabase mangler. Gendan backup.');
     mkdirSync(dataDir,{mode:0o700,recursive:true});
     if(lstatSync(dataDir).isSymbolicLink())throw Error('Ugyldig mappe');
     let app,handler,cfg;

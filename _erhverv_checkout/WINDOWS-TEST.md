@@ -45,3 +45,14 @@ powershell.exe -NoProfile -File ./damperit/_erhverv_checkout/windows-test.ps1 -P
 - En ren nedlukning laver en ny lokal sidemappe med tidsstempel og kontrollerer SQLite-integriteten. Den indeholder fortrolige testdata og skal blive på testmaskinen. Ved gendannelsestest standses alle testprocesser først. Bevar den eksisterende mappe, og brug en kopi af en kontrolleret backup som ny testmappe. Ingen automatisk oprydning. En maskinfejl kan ødelægge både original og kopi.
 
 Lokale testporte må aldrig viderestilles med Funnel. Denne variant er fortsat kun til test. Den har ingen kobling til kundernes eksisterende installationer.
+
+### Én indtastning ved en komplet genstartstest på Windows
+
+Brug `pwsh -NoProfile -File ./damperit/_erhverv_checkout/windows-test.ps1 -Persistent -RestartTest` fra den separate testmappe med en helt ny sandkasse. Det første vindue holder oplysningerne i hukommelsen under fire starter. Hver start åbner sit eget Node-vindue. Brug Ctrl+C i Node-vinduet, når det pågældende trin er færdigt. Luk aldrig vinduet med krydset under backup.
+
+1. Gennemfør ét testkøb og kontrollér, at mailen er modtaget. Stop Node.
+2. Aktivér begge programmer med linket fra første trin. Log ud og ind. Stop Node.
+3. Kontrollér begge login efter genstart. Annullér kun det nye testabonnement, og kontrollér begge afvisninger. Stop Node.
+4. Nu bruges en separat gendannet kopi af tredje backup. Kontrollér at opsigelsen stadig blokerer adgangen. Stop Node for at afslutte.
+
+Originalen og alle sikkerhedskopier bevares. Hvis en af de to centrale databaser mangler ved start, afbrydes testen. Kontrollér kun gendannelse i en ny sidemappe. Der er ingen automatisk sletning eller genaktivering.

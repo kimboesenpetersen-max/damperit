@@ -1,6 +1,7 @@
-param([switch]$Persistent)
+param([switch]$Persistent, [switch]$RestartTest)
 # Start from PowerShell in a separate sandbox checkout. No admin rights needed.
 $ErrorActionPreference = 'Stop'
+if ($RestartTest -and !$Persistent) { throw 'RestartTest kraever Persistent' }
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $apv = Join-Path $root 'apv'
 $tr = Join-Path $root 'tidsreg'
@@ -27,6 +28,9 @@ try {
   if ($Persistent) {
     $env:DAMPERIT_TEST_ROOT = Join-Path $env:LOCALAPPDATA 'DamperIT-Checkout-Sandbox'
   }
+  if ($RestartTest -and (Test-Path -LiteralPath $env:DAMPERIT_TEST_ROOT)) {
+    throw 'Genstartsproeven kraever en ny sandkasse. Bevar den eksisterende mappe.'
+  }
   $env:TEST_MAIL_ENABLED='yes'
   $env:TEST_SMTP_HOST=Read-Host 'SMTP-server'
   $env:TEST_SMTP_PORT=Read-Host 'SMTP-port (465 eller 587)'
@@ -34,8 +38,29 @@ try {
   $env:TEST_SMTP_PASSWORD=Read-PrivateValue 'SMTP-appkode'
   $env:STRIPE_SECRET_KEY=Read-PrivateValue 'Stripe-testnoegle fra DamperIT sandbox'
   if ($env:STRIPE_SECRET_KEY -cnotmatch '^(sk|rk)_test_') { throw 'Kun testnoegler accepteres.' }
-  node start.mjs
-  if ($LASTEXITCODE -ne 0) { throw 'Kunne ikke starte testserveren.' }
+  if (!$RestartTest) {
+    node start.mjs
+    if ($LASTEXITCODE -ne 0) { throw 'Kunne ikke starte testserveren.' }
+  } else {
+    # Separate consoles let Ctrl+C stop just the current Node process.
+    $original = $env:DAMPERIT_TEST_ROOT
+    $node = (Get-Command node.exe -CommandType Application).Source
+    foreach ($phase in 1..4) {
+      Write-Host "Teststart $phase af 4. Vent paa kontrolleret backup ved hver afslutning."
+      $folder = $env:DAMPERIT_TEST_ROOT
+      $before = @(Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter ((Split-Path -Leaf $folder)+'-backup-*') | Select-Object -ExpandProperty FullName)
+      $process = Start-Process -FilePath $node -WorkingDirectory $PSScriptRoot -ArgumentList 'start.mjs' -PassThru -Wait -WindowStyle Normal
+      if ($process.ExitCode -ne 0) { throw 'Testserveren stoppede med fejl.' }
+      $copies = @(Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter ((Split-Path -Leaf $folder)+'-backup-*') | Where-Object { $_.FullName -notin $before })
+      if ($copies.Count -ne 1) { throw 'Mangler entydig ny testbackup.' }
+      if ($phase -eq 3) {
+        $restored = $original+'-restored-'+[guid]::NewGuid().ToString('N')
+        & $node --input-type=module -e "import {coldCopy} from './snapshot.mjs';coldCopy(process.argv[1],process.argv[2])" $copies[0].FullName $restored
+        if ($LASTEXITCODE -ne 0) { throw 'Gendannelsen fejlede.' }
+        $env:DAMPERIT_TEST_ROOT = $restored
+      }
+    }
+  }
 } finally {
   Remove-Item Env:STRIPE_SECRET_KEY,Env:TEST_SMTP_PASSWORD -ErrorAction SilentlyContinue
   Pop-Location
