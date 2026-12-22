@@ -26,9 +26,9 @@ test('Tre planer gennem lokal SMTP, engangslink, firmaadgang og login', {skip:!a
   const stripe={webhooks:sdk.webhooks,checkout:{sessions:{
     create:async p=>{
       const id='cs_test_'+sessions.size,price=p.line_items[0].price;
-      const s={id,url:'https://checkout.stripe.com/c/pay/'+id,livemode:false,mode:p.mode,currency:"dkk",amount_total:price==="price_b"?30000:20000,client_reference_id:p.client_reference_id,
+      const s={id,customer:'cus_'+id,subscription:'sub_'+id,url:'https://checkout.stripe.com/c/pay/'+id,livemode:false,mode:p.mode,currency:"dkk",amount_total:price==="price_b"?30000:20000,client_reference_id:p.client_reference_id,
         customer_details:{email:p.customer_email},status:'complete',payment_status:'paid',
-        line_items:{data:[{quantity:1,price:{id:price,unit_amount:price==='price_b'?30000:20000,currency:'dkk',recurring:{interval:'month',interval_count:1}}}]}};
+        line_items:{data:[{quantity:1,price:{livemode:false,id:price,unit_amount:price==='price_b'?30000:20000,currency:'dkk',recurring:{interval:'month',interval_count:1}}}]}};
       sessions.set(id,s);return s;
     },retrieve:async id=>sessions.get(id)
   }}};

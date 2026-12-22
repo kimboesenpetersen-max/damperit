@@ -13,12 +13,19 @@ const respond = (res, status, message, html=false, form=false) => {
   res.end(message);
 };
 
-export function createTestActivation({db, origin, deliver, access, now=Date.now}) {
+export function createTestActivation({db, origin, deliver, access, authorize, now=Date.now}) {
   if(typeof deliver!=='function') throw new TypeError('Test delivery callback required');
   db.exec(`CREATE TABLE IF NOT EXISTS test_activations(
     order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders(id), token_hash TEXT UNIQUE NOT NULL,
     expires_at INTEGER NOT NULL, redeemed_at INTEGER
   );`);
+  // A pending marker and the token hash are committed together before SMTP.
+  // Existing activations without a marker have already been dispatched.
+  db.exec(`CREATE TABLE IF NOT EXISTS activation_outbox(
+    order_id TEXT PRIMARY KEY REFERENCES orders(id), retry_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0
+  )`);
+  const queued=db.prepare('SELECT * FROM activation_outbox WHERE order_id=?');
   const prior=db.prepare('SELECT * FROM test_activations WHERE order_id=?');
   const lookup = db.prepare('SELECT * FROM test_activations WHERE token_hash=?');
   const eligible = db.prepare("SELECT email FROM orders WHERE id=? AND state='test_ready'");
@@ -30,19 +37,35 @@ export function createTestActivation({db, origin, deliver, access, now=Date.now}
     const task=Promise.resolve().then(async()=>{
       const order=eligible.get(orderId);
       if(!order) return false;
-      const older=prior.get(orderId);
-      if(older) return false;
       const token=randomBytes(32).toString('base64url'), hash=digest(token);
-      db.prepare(`INSERT INTO test_activations (order_id,token_hash,expires_at) VALUES (?,?,?)
-         ON CONFLICT (order_id) DO UPDATE SET token_hash=excluded.token_hash, expires_at=excluded.expires_at
-         WHERE redeemed_at IS NULL AND expires_at<=?`).run(orderId,hash,now()+30*60*1000,now());
-      if(prior.get(orderId)?.token_hash!==hash) return false;
+      const time=now();
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const old=prior.get(orderId), job=queued.get(orderId);
+        if ((old && (!job || old.redeemed_at!==null)) || (job && job.retry_at>time)) {
+          db.exec('COMMIT');
+          return false;
+        }
+        db.prepare(`INSERT INTO activation_outbox VALUES (?,?,1)
+          ON CONFLICT(order_id) DO UPDATE SET attempts=attempts+1,retry_at=excluded.retry_at`)
+          .run(orderId,time+120000);
+        db.prepare(`INSERT INTO test_activations(order_id,token_hash,expires_at) VALUES (?,?,?)
+          ON CONFLICT(order_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at`)
+          .run(orderId,hash,time+30*60*1000);
+        db.exec('COMMIT');
+      } catch(error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
       try {
         await deliver({to:order.email, subject:'Aktivér dit DamperIT-testkøb', link:origin+'/test/aktiver?token='+token});
       } catch(error) {
         db.prepare('DELETE FROM test_activations WHERE order_id=? AND token_hash=? AND redeemed_at IS NULL').run(orderId,hash);
+        if (!prior.get(orderId)) db.prepare('UPDATE activation_outbox SET retry_at=0 WHERE order_id=?').run(orderId);
         throw error;
       }
+      db.prepare(`DELETE FROM activation_outbox WHERE order_id=? AND EXISTS
+        (SELECT 1 FROM test_activations WHERE order_id=? AND token_hash=?)`).run(orderId,orderId,hash);
       return true;
     });
     inflight.set(orderId,task);
@@ -62,12 +85,14 @@ export function createTestActivation({db, origin, deliver, access, now=Date.now}
     const row=hash && lookup.get(hash);
     if(!isValid(row)) return respond(res,410,'Testlinket er ugyldigt, udløbet eller allerede brugt.');
     if(req.method==='GET') return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bekræft testadgang</title><h1>Bekræft testadgang</h1><p>Dette åbner ikke for rigtig kundeadgang.</p><form method="post" action="/test/aktiver"><input type="hidden" name="token" value="${token}"><button type="submit">Bekræft</button></form></html>`,true,true);
+    if (authorize && !(await authorize(row.order_id))) return respond(res,403,'Abonnementet giver ikke adgang.');
     const links=access?.(row.order_id);
     if(access && !links?.length) return respond(res,503,'Testmiljøet er ikke tilgængeligt.');
     const result=db.prepare(`UPDATE test_activations SET redeemed_at=?
       WHERE token_hash=? AND redeemed_at IS NULL AND expires_at>?
       AND EXISTS(SELECT 1 FROM orders WHERE id=order_id AND state='test_ready')`).run(now(),hash,now());
     if(result.changes!==1) return respond(res,410,'Testlinket er ugyldigt, udløbet eller allerede brugt.');
+    db.prepare('DELETE FROM activation_outbox WHERE order_id=?').run(row.order_id);
     if(links) return respond(res,200,`<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testadgang</title><h1>Opret jeres administrator</h1>${links.map(([name,href,code])=>`<p><a target="_blank" rel="noopener noreferrer" href="${href}">Åbn ${name}</a></p>${code?`<p>Kopiér engangskoden til APV. Den gælder i 30 minutter fra oprettelsen.</p><code>${code}</code>`:''}`).join('')}</html>`,true);
     return respond(res,200,'Testadgang bekræftet. Der er ikke udstedt produktionsadgang.');
   }

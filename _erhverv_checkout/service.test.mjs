@@ -19,8 +19,9 @@ test('prøvekøb, afbrudt køb, forkert pris, gentagelse og servergenstart', asy
         const id='cs_test_fixture'+(++seq);
         const price=params.line_items[0].price;
         const s={id,livemode:false,url:'https://checkout.stripe.com/c/pay/'+id,mode:params.mode,
-          client_reference_id:params.client_reference_id,payment_status:'unpaid',status:'open',
-          line_items:{data:[{quantity:1,price:{id:price,unit_amount:amount[price],currency:'dkk',recurring:{interval:'month',interval_count:1}}}]}};
+          currency:'dkk',amount_total:amount[price],customer_details:{email:params.customer_email},
+          customer:'cus_'+seq,subscription:'sub_'+seq,client_reference_id:params.client_reference_id,payment_status:'unpaid',status:'open',
+          line_items:{data:[{quantity:1,price:{livemode:false,id:price,unit_amount:amount[price],currency:'dkk',recurring:{interval:'month',interval_count:1}}}]}};
         assert.equal(options.idempotencyKey,params.client_reference_id);
         assert.equal(params.customer_email,'demo@example.com');
         assert.ok(params.success_url.endsWith('{CHECKOUT_SESSION_ID}'));

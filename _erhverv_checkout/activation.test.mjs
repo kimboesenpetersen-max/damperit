@@ -36,7 +36,16 @@ test('aktiveringslink kræver betalt testmiljø, sendes til købermail, kan ikke
   fail=false;
   assert.equal(await gate.send('b'),true);
   assert.equal(messages[1].to,'b@example.test');
+  // Simulate process loss after saving the token but before confirming SMTP.
+  db.prepare('INSERT INTO activation_outbox VALUES (?,?,1)').run('b',tick+120000);
+  assert.equal(await gate.send('b'),false);
+  tick+=120001;
+  assert.equal(await gate.send('b'),true);
+  assert.equal((await call('GET',messages[1].link)).code,410);
+  assert.equal((await call('GET',messages[2].link)).code,200);
+  assert.equal(db.prepare('SELECT count(*) n FROM activation_outbox').get().n,0);
   tick+=30*60*1000;
+  assert.equal((await call('GET',messages[2].link)).code,410);
   assert.equal((await call('GET',messages[1].link)).code,410);
   assert.equal(await gate.send("b"),false);
 });

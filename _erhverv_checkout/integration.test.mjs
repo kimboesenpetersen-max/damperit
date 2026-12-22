@@ -24,7 +24,7 @@ test('Stripe-simulering opretter to isolerede APV-firmaer med hver sit login', {
   const stripe={webhooks:sdk.webhooks,checkout:{sessions:{
     create:async p=>{
       const id='cs_test_integration'+String(all.length+1);
-      const s={id,livemode:false,url:'https://checkout.stripe.com/c/pay/'+id,client_reference_id:p.client_reference_id,customer_details:{email:p.customer_email},mode:p.mode,payment_status:'unpaid',status:'open',line_items:{data:[{quantity:1,price:{id:p.line_items[0].price,unit_amount:p.line_items[0].price==='price_demo_both'?30000:20000,currency:'dkk',recurring:{interval:'month',interval_count:1}}}]}};
+      const s={id,customer:'cus_'+id,subscription:'sub_'+id,currency:'dkk',amount_total:p.line_items[0].price==='price_demo_both'?30000:20000,livemode:false,url:'https://checkout.stripe.com/c/pay/'+id,client_reference_id:p.client_reference_id,customer_details:{email:p.customer_email},mode:p.mode,payment_status:'unpaid',status:'open',line_items:{data:[{quantity:1,price:{livemode:false,id:p.line_items[0].price,unit_amount:p.line_items[0].price==='price_demo_both'?30000:20000,currency:'dkk',recurring:{interval:'month',interval_count:1}}}]}};
       all.push(s);return s;
     },retrieve:async id=>all.find(s=>s.id===id)
   }}};

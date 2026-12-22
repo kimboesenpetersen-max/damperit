@@ -1,3 +1,4 @@
+import { fulfillment } from './fulfillment.mjs';
 import {checkoutForm} from './form.mjs';
 import {testAddress} from './local.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,7 +15,7 @@ const headers = {'cache-control':'no-store','content-type':'text/plain; charset=
 const reply = (res, code, message) => { res.writeHead(code, headers); res.end(message); };
 const body = async (req) => { const chunks=[]; let bytes=0; for await (const chunk of req) { bytes+=chunk.length; if(bytes>65536) return null; chunks.push(chunk); } return Buffer.concat(chunks); };
 
-export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, deliverTestActivation, access, now, external=false, reconcileMs=0 }) {
+export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecret, provision, provisionProduct, deliverTestActivation, access, now, external=false, reconcileMs=0 }) {
   const local = ['127.0.0.1','localhost','[::1]'];
   const publicUrl = new URL(origin);
   if (publicUrl.origin !== origin || (!local.includes(publicUrl.hostname) && publicUrl.protocol !== 'https:')) throw new Error('Ugyldig checkout-adresse');
@@ -27,35 +28,44 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       stripe_session TEXT UNIQUE, state TEXT NOT NULL DEFAULT 'pending'
     );`);
   const lookup = db.prepare('SELECT * FROM orders WHERE id = ?');
-  const pending = new Map();
-  const activation=deliverTestActivation && provision ? createTestActivation({db, origin, deliver:deliverTestActivation, access, now}) : null;
+  const jobs = fulfillment(db, {provision, provisionProduct});
+  // Replayable product jobs require a current entitlement. The disposable
+  // Windows demo uses a restricted Checkout key and cannot outlive its process.
+  const durable = Boolean(provisionProduct && filename!==':memory:');
+  if (durable && (!stripe.subscriptions?.retrieve || access || external || publicUrl.hostname!=='127.0.0.1')) {
+    db.close();
+    throw Error('Varig test kræver lokal abonnementskontrol uden midlertidige firmaer');
+  }
+  async function entitled(orderId) {
+    const row=db.prepare(`SELECT subscription_id,customer_id,plan FROM checkout_payments
+      JOIN orders ON orders.id=checkout_payments.order_id WHERE order_id=?`).get(orderId);
+    if (!row) return false;
+    const sub=await stripe.subscriptions.retrieve(row.subscription_id);
+    const item=sub?.items?.data?.[0];
+    return sub?.livemode===false && sub.id===row.subscription_id && sub.customer===row.customer_id &&
+      sub.status==='active' && !sub.pause_collection && sub.items?.has_more===false &&
+      sub.items.data?.length===1 && item?.quantity===1 && item.price?.id===priceIds[row.plan];
+  }
+  const authorize=durable ? entitled : undefined;
+  const activation=deliverTestActivation && jobs.enabled ?
+    createTestActivation({db, origin, deliver:deliverTestActivation, access, now, authorize}) : null;
 
   async function complete(id) {
-    if (!sessionId.test(id || '')) return;
+    if (typeof id !== 'string' || !sessionId.test(id) || !db.prepare('SELECT 1 FROM orders WHERE stripe_session=?').get(id)) return;
     const session = await stripe.checkout.sessions.retrieve(id, {expand: ['line_items']});
     const key = session.client_reference_id || '';
-    if (!orderId.test(key)) return;
+    if (typeof key!=='string' || !orderId.test(key)) return;
     const o = lookup.get(key);
-    if (!o || o.stripe_session !== id) return;
+    if (!o || o.stripe_session !== id || !Object.hasOwn(amounts,o.plan) || !priceIds[o.plan]) return;
+    if (provisionProduct && !testAddress.test(o.email)) return;
     const lines = session.line_items?.data || [], p = lines[0]?.price;
-    if (session.id!==id || (access && (session.currency!=='dkk' || session.amount_total!==amounts[o.plan])) ||
+    if (session.id!==id || session.currency!=='dkk' || session.amount_total!==amounts[o.plan] ||
         session.livemode !== false || session.mode !== 'subscription' || session.status !== 'complete' || session.payment_status !== 'paid' ||
-        lines.length !== 1 || session.line_items.has_more || lines[0].quantity !== 1 ||
-        p?.id !== priceIds[o.plan] || p?.unit_amount !== amounts[o.plan] || p?.currency !== 'dkk' ||
+        !Array.isArray(lines) || lines.length !== 1 || session.line_items.has_more || lines[0].quantity !== 1 ||
+        !p || p.livemode!==false || p.id !== priceIds[o.plan] || p?.unit_amount !== amounts[o.plan] || p?.currency !== 'dkk' ||
         p?.recurring?.interval !== 'month' || p?.recurring?.interval_count !== 1 ||
-        (activation && session.customer_details?.email?.toLowerCase() !== o.email.toLowerCase())) return;
-    db.prepare("UPDATE orders SET state='paid' WHERE id=? AND state='pending'").run(key);
-    if (!provision) return;
-    if (pending.has(key)) return pending.get(key);
-    if (lookup.get(key)?.state === 'test_ready') return activation?.send(key);
-    const task = Promise.resolve().then(async () => {
-      // Adapter must be isolated and use orderId as its durable idempotency key.
-      await provision({orderId:key, companyName:o.company, email:o.email, plan:o.plan});
-      db.prepare("UPDATE orders SET state='test_ready' WHERE id=? AND state='paid'").run(key);
-      await activation?.send(key);
-    });
-    pending.set(key,task);
-    try { await task; } finally { pending.delete(key); }
+        typeof session.customer_details?.email!=='string' || session.customer_details.email.toLowerCase() !== o.email.toLowerCase()) return;
+    await jobs.complete(o, session, activation, authorize);
   }
   const server = createServer(async (req,res) => {
     try {
@@ -70,7 +80,7 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
         const bytes = await body(req); if(!bytes) return reply(res,413,'Formularen er for stor.');
         const form = new URLSearchParams(bytes.toString());
         const company = form.get('company')?.trim() || '', email = form.get('email')?.trim() || '', plan = form.get('plan') || '';
-        if(access && (!testAddress.test(email)||email.length>100||company.length<2||company.length>80)) return reply(res,400,'Brug testdata og en adresse på @example.test.');
+        if((access || provisionProduct) && (!testAddress.test(email)||email.length>100||company.length<2||company.length>80)) return reply(res,400,'Brug testdata og en adresse på @example.test.');
         if(!Object.hasOwn(amounts,plan) || !Object.hasOwn(priceIds,plan) || !company || company.length>120 || /[\u0000-\u001f]/.test(company) || email.length>254 || !emailPattern.test(email)) return reply(res,400,'Udfyld firmanavn og e-mail, og vælg et tilgængeligt testprodukt.');
         const id=randomUUID();
         db.prepare('INSERT INTO orders (id,company,email,plan) VALUES (?,?,?,?)').run(id,company,email,plan);
@@ -105,18 +115,32 @@ export function checkoutServer({ stripe, filename, origin, priceIds, webhookSecr
       return reply(res,404,'Ikke fundet.');
     } catch { return reply(res,503,'Testkøb midlertidigt utilgængeligt.'); }
   });
-  // Only for the disposable sandbox. No browser return or public endpoint is needed.
+  // Only disposable workspaces poll unpaid orders. Persistent test adapters
+  // recover previously verified work, never an arbitrary Checkout session.
   let timer, stopping=false, sweep;
   if(reconcileMs){
-    if(!access || !activation || filename!==':memory:' || publicUrl.hostname!=='127.0.0.1') {
+    const disposable=filename===':memory:';
+    if(!activation || publicUrl.hostname!=='127.0.0.1' || !Number.isSafeInteger(reconcileMs) ||
+       reconcileMs<1 || reconcileMs>2147483647 ||
+       (disposable ? !access : (access || external || !provisionProduct))) {
       db.close();
       throw Error('Automatisk kontrol kræver lokalt testmiljø');
     }
-    const waiting=db.prepare(`SELECT stripe_session FROM orders WHERE stripe_session IS NOT NULL AND
-      (state IN ('pending','paid') OR (state='test_ready' AND NOT EXISTS
-      (SELECT 1 FROM test_activations a WHERE a.order_id=orders.id)))`);
+    const waiting=db.prepare(`
+      SELECT o.stripe_session FROM orders o
+      LEFT JOIN checkout_payments p ON p.order_id=o.id
+      LEFT JOIN test_activations a ON a.order_id=o.id
+      LEFT JOIN activation_outbox q ON q.order_id=o.id
+      WHERE o.stripe_session IS NOT NULL AND (
+        (?=1 AND o.state='pending') OR
+        (p.order_id IS NOT NULL AND (
+          o.state='paid' OR
+          (o.state='test_ready' AND a.redeemed_at IS NULL AND
+            (a.order_id IS NULL OR q.retry_at<=?))
+        ))
+      )`);
     async function reconcile(){
-      for(const row of waiting.all()){
+      for(const row of waiting.all(Number(disposable),(now || Date.now)())){
         if(stopping) break;
         try { await complete(row.stripe_session); }
         catch { console.warn('Kontrol af testkøb mislykkedes. Prøver igen.'); }

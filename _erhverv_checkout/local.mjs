@@ -11,15 +11,15 @@ export async function localDelivery({apvPath,timePath,port,mailbox}) {
   const mail=mailbox?.transport || nodemailer.createTransport({host:'127.0.0.1',port,ignoreTLS:true,disableFileAccess:true,disableUrlAccess:true});
   const ready=new Map();
   return {
-    async provision(order) {
+    async provisionProduct(order, product) {
       if(!testAddress.test(order.email)) throw Error('Kun testmail');
-      const links=[];
-      if(['apv','both'].includes(order.plan)){
+      const links=[...(ready.get(order.orderId) || [])];
+      if(product==='apv'){
         const tenant=await apv.provision({...order,buyerEmail:order.email});
         if(!/^[A-Za-z0-9_-]{32}$/.test(tenant.invite?.code||'')) throw Error('Mangler APV-invitation');
         links.push(['APV',tenant.loginUrl,tenant.invite.code]);
       }
-      if(['tidsreg','both'].includes(order.plan)) links.push(['TidsReg',(await time.provision({...order,adminName:'Testadministrator',adminEmail:order.email})).invitationUrl]);
+      if(product==='tidsreg') links.push(['TidsReg',(await time.provision({...order,adminName:'Testadministrator',adminEmail:order.email})).invitationUrl]);
       if(!links.length||links.some(([,link])=>!/^http:\/\/127\.0\.0\.1:\d+\/(auth\/login|admin\/\?invitation=[a-zA-Z0-9_-]+)$/.test(link))) throw Error('Ugyldig lokal adgang');
       ready.set(order.orderId,links);
     },
