@@ -85,8 +85,11 @@ test('Fysiske testdatabaser overlever to genstarter og afviser ophørt abonnemen
   assert.equal((await send('/api/login')).status,200);
   for(const status of ['past_due','canceled','unpaid','paused']){
     sub.status=status;
-    assert.equal((await login()).status,403);
-    assert.equal((await send('/api/login')).status,403);
+    for(const denied of [await login(),await send('/api/login')]){
+      assert.equal(denied.status,403);
+      assert.equal(denied.headers.get('content-type'),'text/plain; charset=utf-8');
+      assert.equal(await denied.text(),'Testadgang er ikke tilgængelig.');
+    }
   }
   sub.status='active';
   sub.pause_collection={behavior:'void'};

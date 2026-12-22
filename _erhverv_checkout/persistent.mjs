@@ -10,7 +10,7 @@ import {testAddress} from './local.mjs';
 
 const require=createRequire(import.meta.url);
 const local='127.0.0.1';
-const deny=(res,status)=>{res.writeHead(status,{'cache-control':'no-store'});res.end('Testadgang er ikke tilgængelig.');};
+const deny=(res,status)=>{res.writeHead(status,{'cache-control':'no-store','content-type':'text/plain; charset=utf-8','x-content-type-options':'nosniff'});res.end('Testadgang er ikke tilgængelig.');};
 const close=server=>new Promise(resolve=>server.close(resolve));
 async function listen(server,port=0){
   server.listen(port,local);
