@@ -27571,7 +27571,8 @@ function py(e) {
   );
 }
 function my(e, t, n) {
-  let r = 0,
+  t.spawnQueue.length || (t.spawnClock = 0);
+  let r = t.spawnClock,
     i = 0;
   for (let e of n.groups) {
     for (let n = 0; n < e.count; n++)
@@ -27587,7 +27588,7 @@ function my(e, t, n) {
         i++);
     r += 1.2;
   }
-  t.spawnClock = 0;
+  t.spawnQueue.sort((e, t) => e.at - t.at);
 }
 function hy(e, t, n, r) {
   let i = av[n.type],
@@ -36973,7 +36974,7 @@ function n5() {
       X(
         `div`,
         { class: `footer-note` },
-        `CHAKRA TÅRNE   /   KATAKLYSME   •   1.6.0`,
+        `CHAKRA TÅRNE   /   KATAKLYSME   •   1.6.1`,
       ),
     ]));
 }
