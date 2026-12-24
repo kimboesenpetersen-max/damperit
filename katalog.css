@@ -222,3 +222,6 @@ main:has(#q:not(:placeholder-shown)) .product-price{display:none}
 .ask .reply strong{user-select:all;color:var(--cyan);font-size:inherit}
 @media(max-width:540px){.ask .btn{width:100%;justify-content:center}.ask .acts{width:100%}}
 .card:has(.ask){transform:none;transition:none}
+.koeb{flex-basis:100%;margin-top:.4rem}.koeb[hidden]{display:none}.koeb .acts{padding:0}.koeb p{margin:.7rem 0 0;max-width:66ch;color:#d4e1ee}.koeb a:not(.btn){color:var(--cyan)}
+@media(max-width:540px){.koeb .btn{width:100%}}
+.btn[hidden]{display:none}
