@@ -44,7 +44,7 @@ if __name__=="__main__":
   out.write_text(body)
 
 # Opdater kun datoen ved indholdsmæssige ændringer.
-lastmod={'/erhverv/':'2026-12-24','/erhverv/kom-i-gang/':'2026-12-24','/erhverv/apv/':'2026-12-24','/erhverv/tidsregistrering/':'2026-12-24','/erhverv/vilkaar/':'2026-12-24'}
+lastmod={'/erhverv/':'2026-12-24','/erhverv/kom-i-gang/':'2026-12-24','/erhverv/apv/':'2026-12-24','/erhverv/tidsregistrering/':'2026-12-24','/erhverv/vilkaar/':'2026-12-26'}
 pages=[*paths.values(),'/spil/chakra-taarne/','/erhverv/kom-i-gang/','/erhverv/vilkaar/']
 def entry(path):
  date=f'<lastmod>{lastmod[path]}</lastmod>' if path in lastmod else ''
