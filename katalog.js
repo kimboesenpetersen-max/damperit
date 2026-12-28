@@ -49,7 +49,7 @@ const P=[
   line:"Lillejuleaften 1899 er I låst inde på Svaneapoteket. Åbn den afdøde apotekers giftskab før midnat, ellers arver hans værste konkurrent det hele.",
   more:["5 gåder og 45 minutters spil mod uret","Klar på ca. 15 minutter: print 12 sider, klip ud og læg i kuverter eller poser","Værten læser historien op, holder øje med uret og giver ledetråde","Med hjælpekort, mærker til kuverterne og facitliste","Til sejren: apotekerens egen opskrift på julegløgg"],
   words:"escape escaperoom gåde jul apotek apoteker gift giftskab 1899 voksen gløgg"},
- {id:"nissebageri",cat:"escape",tema:["Højtid","Børnefødselsdag"],deal:1,buy:"https://buy.stripe.com/14AbJ15GK8Mu64h7wLaAw09",name:"Fanget i nissebageriet",kind:"Escape room på papir",alder:"6+",niveau:"Let",img:"/billeder/katalog/illustration-26.webp",spillere:"2-6 spillere",pages:["/billeder/katalog/illustration-27.webp","/billeder/katalog/illustration-28.webp","/billeder/katalog/illustration-29.webp","/billeder/katalog/illustration-30.webp"],
+ {id:"nissebageri",cat:"escape",tema:["Højtid"],deal:1,buy:"https://buy.stripe.com/14AbJ15GK8Mu64h7wLaAw09",name:"Fanget i nissebageriet",kind:"Escape room på papir",alder:"6+",niveau:"Let",img:"/billeder/katalog/illustration-26.webp",spillere:"2-6 spillere",pages:["/billeder/katalog/illustration-27.webp","/billeder/katalog/illustration-28.webp","/billeder/katalog/illustration-29.webp","/billeder/katalog/illustration-30.webp"],
   line:"Dagen før juleaften har bagerkatten Kanel smækket døren i, og nissebager Bolle har glemt koden. Løs Bolles gåder, find koden, og løb ud med pebernødderne, før julemandens kane lander.",
   more:["5 gåder og 45 minutters spil mod uret","Til børn på 6-10 år: korte tekster, store bogstaver og billeder","Poserne gemmes ved rigtige ting i køkkenet: ovnen, kagedåsen og kurven","En voksen styrer spillet, og ledetrådskort koster pebernødder","Med diplom til de nye mesterbagere"],
   words:"escape escaperoom gåde jul nisse nissebager bageri børn pebernødder kat fødselsdag"},
@@ -77,7 +77,8 @@ const P=[
   words:"chakra tårne kataklysme tårnforsvar tower defence defense ninja spil pc windows gratis multiplayer"}
 ];
 /* "Nyt" sættes automatisk på de 4 nyeste escape-spil med en dato i "udgivet" (ÅÅÅÅ-MM-DD).
-   Hvert nyt spil skal have både udgivet og tema. Spil uden dato er fra før reglen og får aldrig mærket. */
+   Hvert nyt spil skal have både udgivet og tema. Spil uden dato er fra før reglen og får aldrig mærket.
+   Et tema uden spil vises ikke; knappen kommer selv frem med det første spil. */
 const TEMA=["Højtid","Fest","Fødselsdag","Børnefødselsdag"];
 const NYE=P.filter(p=>p.udgivet).sort((a,b)=>b.udgivet.localeCompare(a.udgivet)).slice(0,4).map(p=>p.id);
 const CATS=[
@@ -165,7 +166,7 @@ function render(){
    const L=ef?esc_.filter(p=>p[ef[0]]===ef[1]):[];
    view.innerHTML=`<a class="back" href="/spil/">← Tilbage til alle spil</a>
    <div class="deal" id="deal">${dealHtml()}</div>
-   <div class="tema" role="group" aria-label="Vælg anledning"><b>Hvad er anledningen?</b><div class="pick">${tb("","Alle spil",all.length)}${TEMA.map(t=>tb(t,t,all.filter(p=>p.tema.includes(t)).length)).join("")}</div></div>
+   <div class="tema" role="group" aria-label="Vælg anledning"><b>Hvad er anledningen?</b><div class="pick">${tb("","Alle spil",all.length)}${TEMA.filter(t=>all.some(p=>p.tema.includes(t))).map(t=>tb(t,t,all.filter(p=>p.tema.includes(t)).length)).join("")}</div></div>
    ${ef?`<div class="brow">${BOX.map(hd).join("")}</div>
    <div class="fhead"><h2>${ef[1]}: fra ${parseInt(BOX.find(b=>b[0]===ef[1])[1])} år</h2><button class="btn" data-box="">Vis alle</button></div>
    ${L.length?`<div class="grid">${L.map(p=>card(p,"lvl")).join("")}</div>`:`<p class="empty">Der er ingen spil her endnu. Flere er på vej.</p>`}`
