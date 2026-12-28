@@ -25,6 +25,10 @@ const P=[
   line:"Al din træning hele livet: styrke, løb med GPS, kost, kropsdata og en AI-coach samlet i én app.",
   more:["Styrketræning og cardio med GPS","Kost og kropsdata over mange år","Træn sammen med venner eller en coach"],
   words:"træning fitness løb kost sundhed coach app"},
+ {id:"midnatsstjernen",cat:"escape",name:"Hvem tog Midnatsstjernen?",kind:"Krimispil på papir",status:"Nyt",alder:"15+",niveau:"Middel",img:"/billeder/katalog/midnatsstjernen-forside.webp",sub:"Nytårskrimi til små selskaber",spillere:"2-6 voksne",pages:["/billeder/katalog/midnatsstjernen-1.webp","/billeder/katalog/midnatsstjernen-2.webp","/billeder/katalog/midnatsstjernen-3.webp","/billeder/katalog/midnatsstjernen-4.webp"],
+  line:"Nytårsaften 1934 er I sneet inde på herregården Månelund, og fru Lindenskovs halskæde er væk. Find tyven blandt seks gæster, før sneploven kommer.",
+  more:["5 gåder, og I har højst 45 minutter. Hurtige hold kan klare det på 20","Hvert svar er et spor, der frikender mistænkte, til kun tyven er tilbage","Klar på ca. 10 minutter: print 11 sider, og brug fire kuverter eller poser","Hjælp koster et nytårsforsæt, som I siger højt","Kan spilles både nytårsaften og i dagene før"],
+  words:"escape escaperoom gåde krimi mysterium nytår nytårsaften nytårsspil selskab fest voksen tyv halskæde herregård 1934"},
  {id:"juleland",cat:"escape",deal:1,buy:"https://buy.stripe.com/7sYcN51qubYGfER4kzaAw00",name:"Frigatten Jul-land",kind:"Escape room på papir",status:"Nyt",alder:"6+",niveau:"Let",img:"/billeder/katalog/illustration-1.webp",sub:"Rotterne der stjal julen",pages:["/billeder/katalog/illustration-2.webp","/billeder/katalog/illustration-3.webp","/billeder/katalog/illustration-4.webp","/billeder/katalog/illustration-5.webp"],
   line:"Juleaften på Fregatten Jylland har rottebanden stjålet risengrøden. Løs musenes gåder, find koden til kaptajnens kiste, og red julen, før skibsklokken slår midnat.",
   more:["5 gåder og 45 minutters spil mod uret","Klar på ca. 15 minutter: print 13 sider, klip ud og læg i kuverter","En voksen er Skibsnissen, læser historien op og giver ledetråde","Med ledetrådskort, falske kuverter og facitliste","Farveprint er bedst, men sort-hvid virker også"],
@@ -96,7 +100,7 @@ const ic=id=>`<svg class="ic" viewBox="-75 -75 150 150" aria-hidden="true"><g tr
 const gal=p=>(p.video?[{v:1,src:p.video[0],poster:p.video[1],t:p.video[2],d:p.video[3]}]:[]).concat((p.shots||[]).map(([src,t,d])=>({src,t,d})));
 const paths={start:"/",erhverv:"/erhverv/",apps:"/apps/",spil:"/spil/",escape:"/spil/escape-room/",
  apv:"/erhverv/apv/",tidsreg:"/erhverv/tidsregistrering/"};
-const games={juleland:"frigatten-jul-land",juletog:"det-sidste-juletog",kullamannen:"kullamannens-gaeld",julegaard:"den-tomme-julegaard",apotek:"apotekerens-giftskab",nissebageri:"fanget-i-nissebageriet",juleur:"juleuret-staar-stille",julefyr:"da-julefyret-gik-ud"};
+const games={midnatsstjernen:"hvem-tog-midnatsstjernen",juleland:"frigatten-jul-land",juletog:"det-sidste-juletog",kullamannen:"kullamannens-gaeld",julegaard:"den-tomme-julegaard",apotek:"apotekerens-giftskab",nissebageri:"fanget-i-nissebageriet",juleur:"juleuret-staar-stille",julefyr:"da-julefyret-gik-ud"};
 for(const [id,slug] of Object.entries(games))paths[id]=paths.escape+slug+"/";
 const page=document.body.dataset.page||"start";
 const product=P.find(p=>p.id===page);
@@ -141,7 +145,7 @@ function render(){
  if(product){
   document.getElementById("ttl").textContent=titles[page]||product.name;
   document.getElementById("lead").textContent=intro[page]||"Print-selv-escape room fra "+parseInt(product.alder)+" år";
-  view.innerHTML=`<a class="back" href="${paths[h]}">← ${product.buy?"Alle escape-spil":"Alle erhvervsløsninger"}</a><div class="detail">${card(product,"detail")}</div>`;
+  view.innerHTML=`<a class="back" href="${paths[h]}">← ${product.cat==="escape"?"Alle escape-spil":"Alle erhvervsløsninger"}</a><div class="detail">${card(product,"detail")}</div>`;
   return;
  }
  document.getElementById("ttl").textContent=titles[h]||c.title;

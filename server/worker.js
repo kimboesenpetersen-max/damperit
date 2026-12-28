@@ -3,9 +3,10 @@
 //   STRIPE_KEY  – begrænset Stripe-nøgle, der kun må LÆSE Checkout Sessions (rk_...)
 //   GAME_KEYS   – JSON {"juleland":"<nøgle>",...} til dekryptering af PDF-filerne
 //   GAME_KEYS_2 – samme slags JSON til spil lagt op senere (fx {"julefyr":"<nøgle>"})
+//   GAME_KEYS_3 – samme slags JSON til Hvem tog Midnatsstjernen? og senere spil
 //   STRIPE_TEST_KEY – (valgfri) samme slags nøgle fra Stripes testtilstand, kun til afprøvning
 // Hvilke spil hvert betalingslink giver (ikke hemmeligt). Nyt link = ny linje her.
-const JL = "juleland", JT = "juletog", KM = "kullamannen", JG = "julegaard", AP = "apotek", NB = "nissebageri", JU = "juleur", JF = "julefyr";
+const JL = "juleland", JT = "juletog", KM = "kullamannen", JG = "julegaard", AP = "apotek", NB = "nissebageri", JU = "juleur", JF = "julefyr", MS = "midnatsstjernen";
 const PLINKS = {
   plink_1Un3l8EWtQOgo8RFo0KNbPLN: [JL], plink_1Un3mCEWtQOgo8RFOocwEL30: [JT],
   plink_1Un608EWtQOgo8RF8hl2tFIy: [KM], plink_1Un616EWtQOgo8RFEQevFHLR: [JG],
@@ -95,7 +96,7 @@ function readKeys(raw) {
 }
 function allKeys(env) {
   // GAME_KEYS_2 er til nye spil (Cloudflare kan ikke vise en gemt hemmelighed, så den gamle røres ikke)
-  return { ...readKeys(env.GAME_KEYS), ...readKeys(env.GAME_KEYS_2) };
+  return { ...readKeys(env.GAME_KEYS), ...readKeys(env.GAME_KEYS_2), ...readKeys(env.GAME_KEYS_3) };
 }
 
 function withKeys(env, ids) {

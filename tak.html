@@ -62,7 +62,7 @@ h1{font-size:clamp(28px,5vw,38px);line-height:1.1}
 <script>
 {
 const API="https://damperit-spil.qttm.workers.dev";
-const NAMES={juleland:"Frigatten Jul-land",juletog:"Det sidste juletog",kullamannen:"Kullamannens gæld",julegaard:"Den tomme julegård",apotek:"Apotekerens giftskab",nissebageri:"Fanget i nissebageriet",juleur:"Juleuret står stille",julefyr:"Da julefyret gik ud"};
+const NAMES={midnatsstjernen:"Hvem tog Midnatsstjernen?",juleland:"Frigatten Jul-land",juletog:"Det sidste juletog",kullamannen:"Kullamannens gæld",julegaard:"Den tomme julegård",apotek:"Apotekerens giftskab",nissebageri:"Fanget i nissebageriet",juleur:"Juleuret står stille",julefyr:"Da julefyret gik ud"};
 const ICON='<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 const $=id=>document.getElementById(id),list=$("list");
 const MAIL='<a href="mailto:damperits@gmail.com">damperits@gmail.com</a>';
@@ -113,7 +113,7 @@ async function hent(i){
   const ck=await crypto.subtle.importKey("raw",key,"AES-GCM",false,["decrypt"]);
   const pdf=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},ck,buf.slice(12));
   const url=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));
-  const a=document.createElement("a");a.href=url;a.download=NAMES[id].replace(/æ/g,"ae").replace(/ø/g,"oe").replace(/å/g,"aa")+".pdf";document.body.appendChild(a);a.click();a.remove();
+  const a=document.createElement("a");a.href=url;a.download=NAMES[id].replace(/æ/g,"ae").replace(/ø/g,"oe").replace(/å/g,"aa").replace(/[?]/g,"")+".pdf";document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
   btn.classList.add("done");btn.textContent="✓ Hentet · hent igen";
  }catch(e){

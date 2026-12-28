@@ -9,7 +9,7 @@ meta={
 'erhverv':('APV og tidsregistrering til virksomheder','Se skærmbilleder fra APV og TidsReg, og kontakt Kim om en prøveperiode til din virksomhed.'),
 'apps':('Apps til træning, kost og rejser','Følg udviklingen af UF, FitGotchi og Quick-guide til træning, kost og rejser.'),
 'spil':('Spil online og escape rooms til print','Spil Chakra Tårne på pc, eller print et dansk escape room til en spilleaften med venner og familie.'),
-'escape':('Print-selv-escape rooms på dansk fra 6, 10 og 15 år','Vælg mellem otte escape-spil til print. Se gåderne, vælg sværhedsgrad og find et spil til børn, teenagere eller voksne.'),
+'escape':('Print-selv-escape rooms på dansk fra 6, 10 og 15 år','Vælg mellem ni escape-spil til print. Se gåderne, vælg sværhedsgrad og find et spil til børn, teenagere eller voksne.'),
 'apv':('Billig og enkel APV til små virksomheder','Enkel og overskuelig APV til små virksomheder. Udfyld spørgeskemaet, lav en handlingsplan, og se, hvem der følger op.'),
 'tidsreg':('TidsReg – tidsregistrering for små virksomheder','Registrér arbejdstid på mobilen, ret timer og eksportér til Excel til lønkørsel. Se TidsReg til virksomheder med 2–50 ansatte.')}
 domain='https://damperit.dk'
