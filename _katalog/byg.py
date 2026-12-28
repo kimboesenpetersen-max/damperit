@@ -20,7 +20,7 @@ assert paths and paths["start"]=="/"
 if __name__=="__main__":
  for item in products:
   if item['cat']=='escape':
-   meta[item['id']]=(item['name']+' – escape room fra '+item['alder'].strip('+')+' år',item['line'].split('. ')[0]+'. '+item['more'][0]+'. Print selv for 49 kr.')
+   meta[item['id']]=(item['name']+' – escape room fra '+item['alder'].strip('+')+' år',item['line'].split('. ')[0]+'. '+item['more'][0]+'. Print selv for '+str(item.get('pris',49))+' kr.')
  for key,path in paths.items():
   title,desc=meta[key]
   if key!='start': title+=' | DamperIT'

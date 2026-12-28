@@ -45,6 +45,8 @@ const PLINKS = {
   plink_1Up4UaEWtQOgo8RFa47H5uru: [AP, NB, JF],
   plink_1Up4VJEWtQOgo8RFXzvk0HDJ: [AP, JU, JF],
   plink_1Up4W0EWtQOgo8RFIhOMFi8X: [NB, JU, JF],
+  // Hvem tog Midnatsstjernen? (28. dec, 25 kr.):
+  plink_1UrhHFEWtQOgo8RFNSGE7eG4: [MS],
   // testtilstand (Stripe-sandkassen):
   plink_1UnHMIIZozTQMyIpsCsH6fwf: [AP], plink_1UnHN3IZozTQMyIp4ONXFpM9: [JL, JT, JG],
 };
